@@ -21,6 +21,12 @@ if (args.Contains("--print-install-dir"))
     return;
 }
 
+// The local port's password lives next to the settings in use (--config included), so an agent started with its own
+// settings (the smoke test, a second profile) never reads or replaces the main one's key: see LocalAuth
+var localKeyPath = Path.Combine(
+    Path.GetDirectoryName(Path.GetFullPath(args.SkipWhile(a => a != "--config").Skip(1).FirstOrDefault() ?? AppPaths.ConfigPath)) ?? AppPaths.ConfigDir,
+    LocalAuth.FileName);
+
 // Single instance: a second launch opens the running instance's settings page and exits.
 // After a restart the previous instance may still be shutting down, so wait for it briefly.
 var single = new Mutex(false, endpoint.MutexName);
@@ -31,7 +37,7 @@ catch (AbandonedMutexException) { firstInstance = true; }
 if (!firstInstance)
 {
     // signed in: the running agent hands out a one-time login code for the key in local-key.txt (see LocalAuth)
-    try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(LocalAuth.LoginUrlFromRunningAgent(endpoint.SettingsUrl)) { UseShellExecute = true }); } catch { }
+    try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(LocalAuth.LoginUrlFromRunningAgent(endpoint.SettingsUrl, localKeyPath)) { UseShellExecute = true }); } catch { }
     return;
 }
 
@@ -46,8 +52,8 @@ var configPath = Path.GetFullPath(args.SkipWhile(a => a != "--config").Skip(1).F
 var configDir = Path.GetDirectoryName(configPath) ?? AppPaths.ConfigDir;
 AppPaths.RestrictConfig(configPath);
 var configStore = new ConfigStore(configPath);
-// the local port's password (local-key.txt beside the default settings): see LocalAuth
-var localAuth = LocalAuth.LoadOrCreate();
+// the local port's password (local-key.txt beside config.json): see LocalAuth
+var localAuth = LocalAuth.LoadOrCreate(localKeyPath);
 configStore.PersistGenerated(); // keep the Wi-Fi token stable across restarts
 var lanCfg = configStore.Get().Lan;
 // a port Windows reserves or another program holds would stop the whole agent when it starts listening: Wi-Fi stays off

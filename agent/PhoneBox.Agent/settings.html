@@ -4341,8 +4341,12 @@ function renderWebhooks(lan) {
     [t('s.wh.exRefresh'), `curl -X POST ${local}/api/refresh`],
     ['PowerShell', `Invoke-RestMethod -Method Post ${local}/api/push/cpu-fan -Body 1450`],
   ];
+  // the local port needs a key too (LocalAuth.cs): the webhook key goes last, so the examples still read the same;
+  // the full key is only in what gets copied
+  const withKey = (c, k) => c.startsWith('Invoke-RestMethod') ? `${c} -Headers @{ Authorization = 'Bearer ${k}' }` : `${c} -H "Authorization: Bearer ${k}"`;
+  const shown = token ? token.slice(0, 6) + '…' : '…';
   // the label is not called `t`: that name is the translation helper, and shadowing it made these examples throw
-  $('whExamples').replaceChildren(...ex.map(([label, c]) => h('div', { class: 'ex' }, h('span', {}, label), h('code', { class: 'cmdline', title: t('s.wh.clickToCopy'), onclick: () => { navigator.clipboard?.writeText(c); toast(t('s.wh.copied')); } }, c))));
+  $('whExamples').replaceChildren(...ex.map(([label, c]) => h('div', { class: 'ex' }, h('span', {}, label), h('code', { class: 'cmdline', title: t('s.wh.clickToCopy'), onclick: () => { navigator.clipboard?.writeText(withKey(c, token)); toast(t('s.wh.copied')); } }, withKey(c, shown)))));
   $('whLan').replaceChildren(host
     ? h('div', {}, h('p', { class: 'hint', style: { marginTop: 0 } }, t('s.wh.lanHint')),
       h('div', { class: 'row', style: { gap: '8px', margin: '0 0 8px' } }, h('code', {}, token ? token.slice(0, 6) + '…' : tc('(generated on save)')),

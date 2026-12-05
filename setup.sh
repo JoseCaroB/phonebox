@@ -663,9 +663,11 @@ main() {
       i=$((i + 1))
     done
     if [ "$up" = 1 ]; then
-      ok "PhoneBox is running: settings at $settings_url"
-      if [ "$os" = osx ]; then open "$settings_url" >/dev/null 2>&1 || true
-      elif [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && have xdg-open; then (xdg-open "$settings_url" >/dev/null 2>&1 &) || true; fi
+      ok "PhoneBox is running: settings at $settings_url (run PhoneBoxAgent again to open them signed in)"
+      # the local port needs its key (LocalAuth.cs): a second start of the agent opens the settings signed in
+      if [ "$os" = osx ] || { [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && have xdg-open; }; then
+        ("$app/PhoneBoxAgent" >/dev/null 2>&1 &) || true
+      fi
     else
       caution "The agent did not answer. Its log: $(dirname "$app")/agent.log"
     fi

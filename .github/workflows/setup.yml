@@ -50,7 +50,9 @@ jobs:
       - name: Check the running agent
         shell: powershell
         run: |
-          $info = Invoke-RestMethod http://127.0.0.1:8765/api/info
+          # the full /api/info needs the local key (LocalAuth.cs); without it the agent only says it is there
+          $key = (Get-Content "$env:APPDATA\PhoneBox\local-key.txt").Trim()
+          $info = Invoke-RestMethod http://127.0.0.1:8765/api/info -Headers @{ 'X-PhoneBox-Local-Key' = $key }
           "version $($info.version), adb $($info.adb)"
           if (-not $info.adb) { throw 'setup did not install adb' }
           if (-not (Test-Path "$env:LOCALAPPDATA\PhoneBox\app\PhoneBoxAgent.exe")) { throw 'agent not in the install folder' }
@@ -82,7 +84,10 @@ jobs:
         run: cat setup.sh | bash -s -- --yes --no-phone
       - name: Check the running agent
         run: |
-          curl -fsS http://127.0.0.1:8765/api/info | tee /tmp/info.json; echo
+          # the full /api/info needs the local key (LocalAuth.cs); without it the agent only says it is there
+          key_file="$HOME/.config/PhoneBox/local-key.txt"
+          if [ "$RUNNER_OS" = macOS ]; then key_file="$HOME/Library/Application Support/PhoneBox/local-key.txt"; fi
+          curl -fsS -H "X-PhoneBox-Local-Key: $(cat "$key_file")" http://127.0.0.1:8765/api/info | tee /tmp/info.json; echo
           python3 -c 'import json; i = json.load(open("/tmp/info.json")); assert i["adb"], "setup did not install adb"'
       - name: Second run replaces a running agent
         run: |

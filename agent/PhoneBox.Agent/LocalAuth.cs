@@ -45,7 +45,7 @@ public sealed class LocalAuth
     /// <summary>The cookie's value: an HMAC of the key, so a cookie that leaks is not the key and a new key ends it.</summary>
     public string CookieValue => Base64Url(HMACSHA256.HashData(Encoding.UTF8.GetBytes(Key), "phonebox-settings-cookie-v1"u8));
 
-    /// <summary>Where the key is kept for the account that runs the agent.</summary>
+    /// <summary>Where the key is kept for the default settings (an agent started with --config keeps it beside that file).</summary>
     public static string DefaultPath => Path.Combine(AppPaths.ConfigDir, FileName);
 
     /// <summary>Reads the key file, creating it (owner only) when it is missing, empty or malformed.</summary>
@@ -134,9 +134,9 @@ public sealed class LocalAuth
     /// For a second launch of the agent: asks the running one for a login address with the key from the file, or returns
     /// the plain settings address (which shows how to sign in) when that is not possible.
     /// </summary>
-    public static string LoginUrlFromRunningAgent(string settingsUrl)
+    public static string LoginUrlFromRunningAgent(string settingsUrl, string? keyPath = null)
     {
-        if (ReadKey() is not { } key) return settingsUrl;
+        if (ReadKey(keyPath) is not { } key) return settingsUrl;
         try
         {
             using var http = new HttpClient(new SocketsHttpHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(5) };

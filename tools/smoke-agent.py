@@ -12,6 +12,14 @@ with tempfile.TemporaryDirectory(prefix='phonebox-smoke-') as work:
  # and let the temporary file's delete-on-close semantics handle it without masking configuration cleanup errors.
  with tempfile.TemporaryFile(mode='w+b') as log:
   proc=subprocess.Popen([str(exe),'--config',str(config),'--port',str(args.port)],stdout=log,stderr=log,creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
+  # The local port needs the key the agent writes beside its config (LocalAuth.cs): every request to it below sends it.
+  # USB requests pass their own TLS context, so urlopen builds a separate opener for them and they never carry it.
+  key_file=pathlib.Path(work)/'local-key.txt'
+  class LocalKey(urllib.request.BaseHandler):
+   def http_request(self,req):
+    if req.full_url.startswith(base) and key_file.exists():req.add_unredirected_header('X-PhoneBox-Local-Key',key_file.read_text().strip())
+    return req
+  urllib.request.install_opener(urllib.request.build_opener(LocalKey))
   def get(path):return json.load(urllib.request.urlopen(base+path,timeout=3))
   try:
    deadline=time.monotonic()+40
@@ -25,6 +33,13 @@ with tempfile.TemporaryDirectory(prefix='phonebox-smoke-') as work:
     assert time.monotonic()<deadline,'API readiness deadline exceeded'
     time.sleep(.3)
    assert get('/api/info')['version']==args.version,'Artifact version differs'
+   # without the key: a reduced /api/info for installers, 401 for everything else
+   plain=urllib.request.build_opener()
+   with plain.open(base+'/api/info',timeout=3) as r:assert json.load(r).get('locked') is True,'/api/info without the key was not the reduced one'
+   for path in ('/api/state','/api/settings'):
+    try:plain.open(base+path,timeout=3)
+    except urllib.error.HTTPError as error:assert error.code==401,f'{path} without the key answered {error.code}'
+    else:raise AssertionError(f'{path} answered without the local key')
    catalog=get('/api/catalog');assert {'stack','codexbar'}<={w['type'] for w in catalog['widgets']}
    assert b'W.stack' in urllib.request.urlopen(base+'/panel/widgets/stack.js',timeout=3).read(),'Stack module missing from artifact'
    try:urllib.request.urlopen(urllib.request.Request(base+'/api/settings',headers={'Origin':'https://foreign.example'}),timeout=3)
@@ -79,7 +94,7 @@ with tempfile.TemporaryDirectory(prefix='phonebox-smoke-') as work:
    assert status(art)==(200,'image/svg+xml'),'Upload-only request did not serve the upload'
    assert status('/api/settings/shortcut-icon?id=smoke-art','DELETE')[0]==200,'Icon removal failed'
    assert status(art)[0]==404,'Upload-only request answered after the upload was removed'
-   print(json.dumps({'version':args.version,'os':get('/api/info')['os'],'cpu':state['pc']['cpu'],'ramTotalGb':state['pc']['ramTotalGb'],'processGroups':len(procs['groups']),'widgets':len(catalog['widgets']),'foreignOrigin':403,'usbWithoutKey':401}))
+   print(json.dumps({'version':args.version,'os':get('/api/info')['os'],'cpu':state['pc']['cpu'],'ramTotalGb':state['pc']['ramTotalGb'],'processGroups':len(procs['groups']),'widgets':len(catalog['widgets']),'foreignOrigin':403,'usbWithoutKey':401,'localWithoutKey':401}))
   except BaseException:
    log.seek(0);print(log.read().decode(errors='replace'))
    raise
