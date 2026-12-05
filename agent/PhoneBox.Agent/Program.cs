@@ -30,7 +30,8 @@ try { firstInstance = single.WaitOne(waitMs); }
 catch (AbandonedMutexException) { firstInstance = true; }
 if (!firstInstance)
 {
-    try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo($"http://127.0.0.1:{Port}/") { UseShellExecute = true }); } catch { }
+    // signed in: the running agent hands out a one-time login code for the key in local-key.txt (see LocalAuth)
+    try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(LocalAuth.LoginUrlFromRunningAgent(endpoint.SettingsUrl)) { UseShellExecute = true }); } catch { }
     return;
 }
 
@@ -45,6 +46,8 @@ var configPath = Path.GetFullPath(args.SkipWhile(a => a != "--config").Skip(1).F
 var configDir = Path.GetDirectoryName(configPath) ?? AppPaths.ConfigDir;
 AppPaths.RestrictConfig(configPath);
 var configStore = new ConfigStore(configPath);
+// the local port's password (local-key.txt beside the default settings): see LocalAuth
+var localAuth = LocalAuth.LoadOrCreate();
 configStore.PersistGenerated(); // keep the Wi-Fi token stable across restarts
 var lanCfg = configStore.Get().Lan;
 // a port Windows reserves or another program holds would stop the whole agent when it starts listening: Wi-Fi stays off
@@ -81,6 +84,7 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.PropertyNamin
 builder.Services.AddSingleton(configStore);
 builder.Services.AddSingleton(endpoint);
 builder.Services.AddSingleton(usb);
+builder.Services.AddSingleton(localAuth);
 builder.Services.AddSingleton<AudioControl>();
 builder.Services.AddSingleton<AppCatalog>();
 builder.Services.AddSingleton(_ => new ShortcutIconUploads(Path.Combine(configDir, "icons")));
@@ -326,7 +330,7 @@ app.MapGet("/api/latency", () => Results.Json(timings.Summary()));
 var gate = new RequestGate(Port, SameOrigins, usb, activeLanPort, configStore,
     ctx => ctx.Request.Method == "GET" && ctx.Request.Path == "/api/controls/spotify/callback"
         && app.Services.GetRequiredService<SpotifyControl>().HasPendingState(ctx.Request.Query["state"]),
-    app.Logger);
+    app.Logger, localAuth);
 app.UseWebSockets();
 app.UseRouting();
 app.Use(gate.InvokeAsync);
@@ -425,6 +429,27 @@ app.MapPost("/api/restart", (IHostApplicationLifetime life) =>
     life.StopApplication();
     return Results.Ok();
 });
+
+// ---------------------------------------------------------------- local sign-in (see LocalAuth)
+// The tray and a second launch open /login?c=<one-time code>: a good code sets the settings cookie and shows the page
+// (the code leaves the address bar with the redirect); anything else shows how to sign in.
+app.MapGet("/login", (string? c, HttpResponse res) =>
+{
+    res.Headers.CacheControl = "no-store";
+    res.Headers["Referrer-Policy"] = "no-referrer";
+    if (localAuth.RedeemCode(c))
+    {
+        localAuth.SignIn(res);
+        return Results.Redirect("/");
+    }
+    res.Headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'";
+    return Results.Content(LocalAuth.SignInPage, "text/html; charset=utf-8", statusCode: StatusCodes.Status401Unauthorized);
+});
+// A one-time login code for a program that has the key (a second launch of the agent); local port only, key needed.
+app.MapPost("/api/local/login-code", (HttpContext ctx) =>
+    ctx.Connection.LocalPort == Port && ctx.Request.Headers.ContainsKey(LocalAuth.HeaderName)
+        ? Results.Text(localAuth.IssueCode(), "text/plain; charset=utf-8")
+        : Results.StatusCode(StatusCodes.Status403Forbidden));
 
 // ---------------------------------------------------------------- settings UI (browser)
 app.MapGet("/", () =>

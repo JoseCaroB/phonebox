@@ -47,15 +47,16 @@ public sealed class PairingTests
     }
 
     [Fact]
-    public void TooManyWrongCodesDropTheCurrentOne()
+    public void WrongCodesFromOthersDoNotCancelThePairing()
     {
         var codes = new PairingCodes();
         var (code, _, _) = codes.Start(Now);
         Assert.False(codes.Claim(null, Now));
         Assert.False(codes.Claim("", Now));
-        for (var i = 0; i < PairingCodes.MaxFailures; i++) Assert.False(codes.Claim("wrong" + i, Now));
-        Assert.False(codes.Claim(code, Now));
-        Assert.Equal(0, codes.Claims);
+        for (var i = 0; i < 100; i++) Assert.False(codes.Claim("wrong" + i, Now));
+        Assert.Equal(100, codes.Failures);
+        Assert.True(codes.Claim(code, Now));
+        Assert.Equal(1, codes.Claims);
     }
 
     [Fact]
@@ -72,7 +73,7 @@ public sealed class PairingTests
 
     [Fact]
     public void TheCheckCodeIsTheStartOfTheFingerprint() =>
-        Assert.Equal("AB12 CD34", PairingCodes.Check("ab12cd34" + new string('0', 56)));
+        Assert.Equal("AB12 CD34 EF56", PairingCodes.Check("ab12cd34ef56" + new string('0', 52)));
 
     [Fact]
     public void TheQrCodeIsAnSvg()

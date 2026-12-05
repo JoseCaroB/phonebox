@@ -197,7 +197,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
             {
                 attempted = true;
                 if (RunningInBundle) await UpdateBundleAsync(ct);
-                else await UpdateAgentAsync(ct);
+                else await UpdateAgentAsync(ct, automatic);
             }
             // A phone still waiting for its retry (unplugged during this round, so nothing was installed on it) keeps the
             // reason its update failed: the update stays pending in Status and needs that explanation next to it.
@@ -575,14 +575,23 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
             try { var path = Path.Combine(parent, name); if (Directory.Exists(path)) Directory.Delete(path, true); } catch { }
     }
 
-    private async Task UpdateAgentAsync(CancellationToken ct)
+    private async Task UpdateAgentAsync(CancellationToken ct, bool automatic = false)
     {
         _state = "updating agent";
-        var zip = await VerifiedDownloadAsync(_latest!.AgentZip!, $"PhoneBoxAgent-{_latest.Version}.zip", ct);
+        var zip = await VerifiedDownloadAsync(_latest!.AgentZip!, $"PhoneBoxAgent-{_latest.Version}.zip", ct, requireSums: true);
         var staging = Path.Combine(DownloadsDir, "agent-" + _latest.Version);
         if (Directory.Exists(staging)) Directory.Delete(staging, true);
         ZipFile.ExtractToDirectory(zip, staging);
         if (!File.Exists(Path.Combine(staging, ExeName))) throw new InvalidOperationException($"the agent package has no {ExeName}");
+        if (OperatingSystem.IsWindows())
+        {
+            try { await CheckWindowsSignerAsync(Environment.ProcessPath ?? Path.Combine(InstallDir, ExeName), Path.Combine(staging, ExeName), automatic, ct); }
+            catch
+            {
+                try { Directory.Delete(staging, true); } catch { }
+                throw;
+            }
+        }
 
         foreach (var src in Directory.EnumerateFiles(staging, "*", SearchOption.AllDirectories))
         {
@@ -603,6 +612,66 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
         _state = "restarting";
         AppRestart.Requested = true;
         life.StopApplication();
+    }
+
+    /// <summary>What Get-AuthenticodeSignature says about a file: its status and its signer (empty when unsigned).</summary>
+    internal sealed record WindowsSignature(string Status, string Subject, string Issuer)
+    {
+        public bool Valid => Status == "Valid" && Subject != "";
+        public bool Unsigned => Status == "NotSigned";
+    }
+
+    /// <summary>
+    /// Windows: the new PhoneBoxAgent.exe must carry a valid Authenticode signature from the same signer (subject and
+    /// issuer) as the one that runs. SHA256SUMS comes from the same GitHub release as the zip, so it only shows the download
+    /// is whole; the signature shows who made it. A running copy that is not signed (built from source) cannot be compared:
+    /// then only an update the owner starts from the settings page is installed, never an automatic one.
+    /// </summary>
+    private async Task CheckWindowsSignerAsync(string runningExe, string newExe, bool automatic, CancellationToken ct)
+    {
+        var running = await WindowsSignatureAsync(runningExe, ct);
+        var next = await WindowsSignatureAsync(newExe, ct);
+        if (UpdateSignerProblem(running, next, automatic) is { } problem)
+            throw new InvalidOperationException(problem + "; the update was not installed");
+        if (running.Unsigned)
+            log.LogWarning("this PhoneBox is not code-signed, so the update's signer could not be compared (installed because it was started by hand; new signer: {Signer})",
+                next.Valid ? next.Subject : "none");
+    }
+
+    /// <summary>Why an update must not replace the running agent, or null when it may (see <see cref="CheckWindowsSignerAsync"/>).</summary>
+    internal static string? UpdateSignerProblem(WindowsSignature running, WindowsSignature next, bool automatic)
+    {
+        if (running.Valid)
+        {
+            if (!next.Valid) return $"the new {ExeName} has no valid signature ({next.Status})";
+            if (!string.Equals(running.Subject, next.Subject, StringComparison.Ordinal) || !string.Equals(running.Issuer, next.Issuer, StringComparison.Ordinal))
+                return $"the new {ExeName} is signed by \"{next.Subject}\", not by \"{running.Subject}\" like the running one";
+            return null;
+        }
+        if (running.Unsigned)
+            return automatic ? "this PhoneBox is not code-signed, so automatic updates are off; start the update from Settings › Updates" : null;
+        // signed, but not valid now (revoked, tampered with, an unknown root): never guess
+        return $"the running {ExeName}'s signature is not valid ({running.Status}), so the update's signer cannot be checked";
+    }
+
+    private static async Task<WindowsSignature> WindowsSignatureAsync(string path, CancellationToken ct)
+    {
+        static string Quote(string s) => "'" + s.Replace("'", "''") + "'";
+        var script = "$ErrorActionPreference='Stop'; $s = Get-AuthenticodeSignature -LiteralPath " + Quote(path) + "; "
+            + "$c = $s.SignerCertificate; [Console]::Out.Write(\"$($s.Status)`n$(if ($c) { $c.Subject })`n$(if ($c) { $c.Issuer })\")";
+        var start = new ProcessStartInfo("powershell.exe");
+        foreach (var arg in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script }) start.ArgumentList.Add(arg);
+        var result = await ToolProcess.RunAsync(start, TimeSpan.FromMinutes(1), ct);
+        if (result.ExitCode != 0)
+            throw new InvalidOperationException($"could not read the signature of {Path.GetFileName(path)}; the update was not installed: " + (result.Output + result.Error).Trim());
+        return ParseWindowsSignature(result.Output);
+    }
+
+    internal static WindowsSignature ParseWindowsSignature(string output)
+    {
+        var lines = output.Replace("\r", "").Split('\n');
+        string Line(int i) => i < lines.Length ? lines[i].Trim() : "";
+        return new(Line(0), Line(1), Line(2));
     }
 
     /// <summary>Release asset download links → the same assets on api.github.com (filled by <see cref="CheckAsync"/>).</summary>
@@ -1059,10 +1128,10 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
     /// <summary>
     /// Downloads a release asset and checks it against the release's SHA256SUMS. A copy that does not match (a damaged
     /// download, or an old partial file kept in the updates folder) is deleted and fetched once more, then refused. A
-    /// release without a checksum file (none so far) is installed as before, with a warning.
+    /// release without a checksum file is refused (hardened build: nothing is installed unchecked).
     /// </summary>
     /// <param name="requireSums">Refuse an asset of a release without a checksum file instead of installing it unchecked (an app update replaces a signed app, so it never goes unchecked).</param>
-    private async Task<string> VerifiedDownloadAsync(string url, string localName, CancellationToken ct, bool requireSums = false)
+    private async Task<string> VerifiedDownloadAsync(string url, string localName, CancellationToken ct, bool requireSums = true)
     {
         var release = _latest!;
         if (release.Sums is null && requireSums)

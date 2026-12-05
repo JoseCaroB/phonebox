@@ -13,8 +13,11 @@ namespace PhoneBox.Agent;
 public sealed class PairingCodes
 {
     public const long LifetimeMs = 5 * 60_000;
-    /// <summary>Wrong codes before the current one is dropped (a code has 128 random bits; this only stops noise).</summary>
-    public const int MaxFailures = 10;
+    /// <summary>
+    /// Wrong codes are counted but never drop the current code: a code has 128 random bits, so guessing it is hopeless,
+    /// while dropping it after a few wrong ones let anyone on the Wi-Fi cancel every pairing with a handful of requests.
+    /// </summary>
+    public int Failures { get { lock (_lock) return _failures; } }
 
     private readonly Lock _lock = new();
     private byte[]? _code;
@@ -52,7 +55,7 @@ public sealed class PairingCodes
             if (nowMs > _expiresAt) { _code = null; return false; }
             if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(code), _code))
             {
-                if (++_failures >= MaxFailures) _code = null;
+                _failures++;
                 return false;
             }
             _code = null; // one phone per code
@@ -89,11 +92,11 @@ public sealed class PairingCodes
         + "&c=" + code;
 
     /// <summary>
-    /// The start of the certificate fingerprint ("AB12 CD34"): the settings page shows it next to the QR code and the
+    /// The start of the certificate fingerprint ("AB12 CD34 EF56", 48 bits so a look-alike certificate is out of reach): the settings page shows it next to the QR code and the
     /// phone shows it in its confirmation, so a pairing link from anyone else is easy to spot.
     /// </summary>
     public static string Check(string fingerprint) =>
-        fingerprint.Length < 8 ? fingerprint.ToUpperInvariant() : $"{fingerprint[..4]} {fingerprint[4..8]}".ToUpperInvariant();
+        fingerprint.Length < 12 ? fingerprint.ToUpperInvariant() : $"{fingerprint[..4]} {fingerprint[4..8]} {fingerprint[8..12]}".ToUpperInvariant();
 
     /// <summary>A QR code as SVG markup (shown through an &lt;img&gt;, so it cannot run anything).</summary>
     public static string Svg(string text)

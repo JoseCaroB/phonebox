@@ -96,7 +96,7 @@ code { font-size: 13px; }
   p.set('port', String(port));
   document.getElementById('pc').textContent = (p.get('pc') || 'your computer').slice(0, 64);
   document.getElementById('hosts').textContent = hosts.join(', ') + ' (port ' + port + ')';
-  document.getElementById('check').textContent = (p.get('fp').slice(0, 4) + ' ' + p.get('fp').slice(4, 8)).toUpperCase();
+  document.getElementById('check').textContent = (p.get('fp').slice(0, 4) + ' ' + p.get('fp').slice(4, 8) + ' ' + p.get('fp').slice(8, 12)).toUpperCase();
   // Chrome on Android opens intent:// links in the app or follows the fallback if it cannot open the app;
   // other browsers get the plain phonebox:// link. The intent names the package, so no other app that claims the
   // phonebox:// scheme receives the one-time code. Some browsers (common on LineageOS) send such a link to the Play Store

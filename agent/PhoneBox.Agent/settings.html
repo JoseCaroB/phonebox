@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PhoneBox Settings</title>
 <link rel="icon" href="/favicon.ico">
+<script>
+// The local port needs the key (LocalAuth.cs): when the sign-in ends (a new key, an expired cookie), the next answer is
+// 401 and a reload shows how to open the settings again, instead of a page that silently fails to load or save.
+(() => { const f = window.fetch; let gone = false; window.fetch = async (...a) => { const r = await f(...a); if (r.status === 401 && !gone) { gone = true; location.reload(); } return r; }; })();
+</script>
 <style>
 :root {
   --bg: #f4f5f7; --panel: #ffffff; --panel-2: #f8f9fb; --line: #e3e6eb; --text: #14171c; --muted: #6b7280;

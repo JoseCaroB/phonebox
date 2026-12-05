@@ -453,8 +453,11 @@ public sealed class LanConfig
 
 public sealed class UpdateConfig
 {
-    /// <summary>Install new GitHub releases automatically (phone app over USB, agent in place).</summary>
-    public bool Auto { get; set; } = true;
+    /// <summary>
+    /// Install new GitHub releases automatically (phone app over USB, agent in place). Off by default in this hardened
+    /// build: an update replaces the program that can run commands, so the owner starts it from Settings › Updates.
+    /// </summary>
+    public bool Auto { get; set; }
     public string Repo { get; set; } = "ersinkoc/phonebox";
 }
 

@@ -871,7 +871,8 @@ class AgentLink(private val context: Context) {
          * The start of the certificate fingerprint, shown on the computer next to the QR code and in the phone's
          * confirmation: a link from anyone else (another computer, a message) shows a different code.
          */
-        val check: String get() = fingerprint.take(8).uppercase().chunked(4).joinToString(" ")
+        // 12 hex digits (48 bits), the same as the agent's PairingCodes.Check: a look-alike certificate is out of reach
+        val check: String get() = fingerprint.take(12).uppercase().chunked(4).joinToString(" ")
 
         companion object {
             private val FINGERPRINT = Regex("^[0-9a-f]{64}$")
