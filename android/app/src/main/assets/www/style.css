@@ -2664,3 +2664,26 @@ body.e-ink :is(.w-onair.on .oa-sign, .dc-mic.on) {
 .cb-row:focus-visible { outline: 2px solid var(--accent, #4c8dff); outline-offset: 1px; }
 .cb-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
 .cb-row small { color: var(--muted); font-size: 10px; white-space: nowrap; }
+
+/* More fallbacks for engines without color-mix() (Chromium before 111, so a WebView 101). A declaration that reads a
+   variable is never dropped when it is parsed: with an unknown function it turns invalid when it is computed, and the
+   property then falls back to its initial or inherited value, not to a plain colour written before it. So the plain
+   colours live here, after the rules they replace. */
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  #dots i.on { background: var(--accent, #fff); }
+  #dots.pagebar .dot.on { background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px var(--accent, #2dd4bf); }
+  .g-dial .fg, .q-dial .fg { filter: none; }
+  .q-card { background: var(--card); box-shadow: inset 0 2px 0 var(--q); }
+  .q-plan { background: rgba(255, 255, 255, .08); }
+  .w-note { background: #10131a; border: 1px solid var(--n); }
+  .note-t { color: #f1f5f9; }
+  .pgb-b.on { border-color: var(--accent, #fff); background: rgba(255, 255, 255, .1); }
+  .mq-btn.toggle.on { border-color: var(--ok); background: rgba(255, 255, 255, .07); }
+  .ag-row.now { background: rgba(255, 255, 255, .08); box-shadow: inset 2px 0 0 var(--c); }
+  body[data-theme="white"] :is(.m-app, .wc-main .hr) { color: var(--text); }
+  body[data-theme="white"] .qt-mark { color: rgba(var(--ambient), .3); }
+  body[data-theme="white"] .sq-now.playing .sq-label { color: #15803d; }
+  body[data-theme="white"] .pb.main { background: var(--text); }
+  body[data-theme="white"] #dots.pagebar .dot.on, body[data-theme="white"] .pgb-b.on { background: rgba(0, 0, 0, .07); }
+  body[data-theme="white"] .q-plan, body[data-theme="white"] .mq-btn.toggle.on, body[data-theme="white"] .ag-row.now { background: rgba(0, 0, 0, .05); }
+}

@@ -78,3 +78,10 @@ body[data-theme="white"]:not(.has-wallpaper) .page.has-glass::before {
   background-image: none;
   box-shadow: none;
 }
+
+/* Engines without color-mix() (Chromium before 111): see the note at the end of style.css. */
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  .w[data-widget-surface="flat"] { background: #15191f; }
+  body[data-theme="white"] .w[data-widget-surface="flat"] { background: #f1f3f5; }
+  .w[data-widget-surface="glass"] .key { background: linear-gradient(150deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .04)); border-color: var(--k); }
+}

@@ -100,3 +100,34 @@ test('without container units the Now Playing cover keeps a size', async ({ page
   expect(box.height).toBeLessThanOrEqual(160);
   expect(box.width).toBeCloseTo(box.height, 0); // still square
 });
+
+test('without the inert attribute a Smart Stack still keeps taps out of the cards it is not showing', async ({ page }) => {
+  // Chromium before 102: the property does not exist, so compat.js has to supply it
+  await page.addInitScript(() => { delete HTMLElement.prototype.inert; });
+  await open(page, [{
+    type: 'stack', x: 0, y: 0, w: 6, h: 6,
+    options: { interval: 0, widgets: [
+      { id: 'a', type: 'note', enabled: true, options: { text: 'First' } },
+      { id: 'b', type: 'note', enabled: true, options: { text: 'Second' } },
+    ] },
+  }]);
+  const items = page.locator('.stack-item');
+  await expect(items).toHaveCount(2);
+  await expect(page.locator('style[data-compat-inert]')).toBeAttached();
+  await expect(items.nth(0)).not.toHaveAttribute('inert', /.*/);
+  await expect(items.nth(1)).toHaveAttribute('inert', '');
+  expect(await items.nth(1).locator('.w').evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
+  expect(await items.nth(0).locator('.w').evaluate((el) => getComputedStyle(el).pointerEvents)).not.toBe('none');
+});
+
+test('the later color-mix() fallbacks give the quota card, the note and the page bar a plain colour', async ({ page }) => {
+  const css = CSS.slice(CSS.lastIndexOf('@supports not (color: color-mix'));
+  const body = css.slice(css.indexOf('{') + 1, css.lastIndexOf('}'));
+  await open(page, [{ type: 'note', x: 0, y: 0, w: 6, h: 6, options: { text: 'Plain', color: '#e11d48' } }]);
+  // as such an engine computes the rules above: every color-mix() declaration is invalid
+  await page.addStyleTag({ content: '.w-note { background: initial; border: initial; } .note-t { color: inherit; }' + body });
+  const note = page.locator('.w-note');
+  expect(await note.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(16, 19, 26)');
+  expect(await note.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe('solid');
+  expect(await note.locator('.note-t').evaluate((el) => getComputedStyle(el).color)).toBe('rgb(241, 245, 249)');
+});

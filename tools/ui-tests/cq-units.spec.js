@@ -7,8 +7,8 @@ const { test, expect } = require('@playwright/test');
 const UNIT = /\dcq(w|h|i|b|min|max)\b/;
 
 /**
- * `css` without @container rules, which cq-units.js does not fill in, so both pages differ only in the units. Without
- * `units`, as an engine without them keeps it: also no unit declarations, @property or @supports for the units.
+ * `css` as it is, or without `units` as an engine without them keeps it: no @container rules, unit declarations,
+ * @property or @supports for the units.
  */
 function served(css, units) {
   css = css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -31,7 +31,7 @@ function served(css, units) {
         continue;
       }
       const inner = block();
-      if (/^@container/.test(prelude)) continue;
+      if (/^@container/.test(prelude) && !units) continue; // dropped by such an engine; cq-units.js copies them
       // `@supports (… 1cqh)` never applies there. `@supports not (… 1cqh)` always does; this Chromium keeps it inert,
       // and cq-units.js removes it, which the fallback test checks.
       if (!units && /^@supports/.test(prelude) && UNIT.test(prelude) && !/^@supports\s+not\b/.test(prelude)) continue;
@@ -177,4 +177,19 @@ test('an engine with container units is left alone', async ({ context }) => {
   await native.waitForTimeout(300);
   await expect(native.locator('style[data-cq-units]')).toHaveCount(0);
   expect(await native.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--pb-cqw'))).toBe('');
+});
+
+test('an engine without container queries hides and resizes what @container rules would', async ({ context }) => {
+  // the native page keeps its @container rules; the old one never sees them and gets them from cq-units.js
+  const native = await panel(context, { size: { width: 1024, height: 600 } });
+  const old = await panel(context, { old: true, size: { width: 1024, height: 600 } });
+  await expect(old.locator('[data-pb-cqm]').first()).toBeAttached();
+  await expectSameSizes(native, old);
+
+  // small widgets are where the rules matter: the clock's date, the media progress bar, the command's footer
+  for (const page of [native, old]) await page.setViewportSize({ width: 568, height: 320 });
+  await expectSameSizes(native, old);
+  for (const page of [native, old]) await page.setViewportSize({ width: 420, height: 200 });
+  await expectSameSizes(native, old);
+  expect(await old.locator('.w-command .cmd-f').evaluate((el) => getComputedStyle(el).display)).toBe('none');
 });

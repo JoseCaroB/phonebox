@@ -2,7 +2,9 @@
 // on iOS 15, and Android WebViews before Chromium 105. Those engines drop every declaration that uses the units, so
 // text and icons keep fixed sizes instead of following the widget. This copies just those declarations into a <style>
 // after each sheet, with each unit read from a custom property that the nearest query container sets from its size.
-// @container rules are not evaluated: such an engine still drops them.
+// @container rules, which such an engine drops too, are copied as well: each one's rules go under an attribute that a
+// container carries while its size answers the rule's condition (width, height and aspect-ratio, joined by and / or).
+// Any container above an element counts there, not only the nearest one.
 (function () {
   'use strict';
   if (!window.CSS || !CSS.supports || CSS.supports('width', '1cqw') || !window.ResizeObserver) return;
@@ -13,6 +15,52 @@
   // appearance.js multiplies the font sizes in the panel's sheets by the widget's font scale, except on these
   const UNSCALED = /^(?:html|body|:root)(?:[\s,{[]|$)/i;
   // outside every query container the units are relative to the viewport
+  // the conditions of the @container rules, in the order of their numbers in data-pb-cqm
+  const QUERIES = [];
+
+  /** A test of a container's size for an @container condition, or null for one this file cannot read. */
+  function compileQuery(text) {
+    const FEATURE = /^\(\s*(min|max)-(width|height|aspect-ratio)\s*:\s*([\d.]+)(?:px|\s*\/\s*([\d.]+))\s*\)$/i;
+    const any = [];
+    for (const alternative of text.trim().split(/\s+or\s+/i)) {
+      const all = [];
+      for (const term of alternative.trim().split(/\s+and\s+/i)) {
+        const m = FEATURE.exec(term.trim());
+        if (!m) return null;
+        const feature = m[2].toLowerCase(), ratio = feature === 'aspect-ratio';
+        if (ratio !== (m[4] !== undefined)) return null;
+        all.push({ min: m[1].toLowerCase() === 'min', feature, limit: ratio ? +m[3] / +m[4] : +m[3] });
+      }
+      any.push(all);
+    }
+    const value = (f, w, h) => f === 'width' ? w : f === 'height' ? h : h ? w / h : NaN;
+    return (w, h) => any.some((all) => all.every((c) => {
+      const v = value(c.feature, w, h);
+      return c.min ? v >= c.limit : v <= c.limit;
+    }));
+  }
+
+  /** `selectors` (a selector list) as they apply inside a container that carries query `n`'s mark. */
+  function scopeSelectors(selectors, n) {
+    const mark = '[data-pb-cqm~="' + n + '"]';
+    const out = [];
+    for (let part of splitTop(selectors, ',')) {
+      part = part.trim();
+      if (!part) continue;
+      out.push(mark + ' ' + part);
+      // the container may be the selector's own first element: `.w-clock .date` inside the .w-clock box
+      let depth = 0, cut = -1;
+      for (let i = 0; i < part.length && cut === -1; i++) {
+        const c = part[i];
+        if (c === '(' || c === '[') depth++;
+        else if (c === ')' || c === ']') depth--;
+        else if (!depth && /[\s>+~]/.test(c)) cut = i;
+      }
+      if (cut > 0 && !part.slice(0, cut).includes('::')) out.push(part.slice(0, cut) + mark + part.slice(cut));
+    }
+    return out.join(',');
+  }
+
   const ROOT = ':root{--pb-cqw:1vw;--pb-cqh:1vh;--pb-cqmin:1vmin;--pb-cqmax:1vmax}';
 
   /** `value` split at `sep` where it isn't inside parentheses. */
@@ -75,8 +123,9 @@
       return decls.length ? selector + '{' + decls.join(';') + '}' : '';
     }
 
-    // keepAll: inside `@supports (… 1cqh)`, which such an engine skipped whole
-    function block(keepAll) {
+    // keepAll: inside `@supports (… 1cqh)` or @container, which such an engine skipped whole
+    // query: the number of the @container rule this block is in
+    function block(keepAll, query) {
       let out = '';
       while (pos < css.length) {
         const open = css.indexOf('{', pos), close = css.indexOf('}', pos);
@@ -85,22 +134,26 @@
         const prelude = css.slice(pos, open).replace(/^[\s\S]*;/, '').trim();
         pos = open + 1;
         if (/^@media\b/i.test(prelude)) {
-          const inner = block(keepAll);
+          const inner = block(keepAll, query);
           if (inner) out += prelude + '{' + inner + '}';
         } else if (/^@supports\b/i.test(prelude) && HAS_UNIT.test(prelude) && !/^@supports\s+not\b/i.test(prelude)) {
-          out += block(true);
+          out += block(true, query);
+        } else if (/^@container\b/i.test(prelude)) {
+          const test = query === undefined ? compileQuery(prelude.replace(/^@container/i, '')) : null;
+          if (test) { QUERIES.push(test); out += block(true, QUERIES.length - 1); }
+          else skip(); // a named or nested query, or a condition this file cannot read
         } else if (prelude[0] === '@') {
-          skip(); // @container, @keyframes, @font-face, and the fallbacks in `@supports not (… 1cqh)`
+          skip(); // @keyframes, @font-face, and the fallbacks in `@supports not (… 1cqh)`
         } else {
           const end = css.indexOf('}', pos);
-          out += rule(prelude, css.slice(pos, end), keepAll);
+          out += rule(query === undefined ? prelude : scopeSelectors(prelude, query), css.slice(pos, end), keepAll);
           pos = end + 1;
         }
       }
       return out;
     }
 
-    return { rules: block(false), containers };
+    return { rules: block(false, undefined), containers };
   }
 
   // A container's children and pseudo-elements take the units from its size, so its own declarations keep those of
@@ -143,6 +196,11 @@
           const depth = (el.getAttribute('data-pb-cq') || '0')[0];
           el.style.setProperty('--pb-cw' + depth, rect.width / 100 + 'px');
           el.style.setProperty('--pb-ch' + depth, rect.height / 100 + 'px');
+          // an inline-size container has no height to ask about: NaN fails every height and aspect-ratio test
+          const h = (el.getAttribute('data-pb-cq') || '')[1] === 'i' ? NaN : rect.height;
+          let marks = '';
+          for (let q = 0; q < QUERIES.length; q++) if (QUERIES[q](rect.width, h)) marks += (marks ? ' ' : '') + q;
+          if (el.getAttribute('data-pb-cqm') !== marks) el.setAttribute('data-pb-cqm', marks);
         });
         sizes.clear();
       });
@@ -164,6 +222,7 @@
     const release = (el) => {
       unobserve(el);
       el.removeAttribute('data-pb-cq');
+      el.removeAttribute('data-pb-cqm');
       for (const p of ['--pb-cw0', '--pb-ch0', '--pb-cw1', '--pb-ch1']) el.style.removeProperty(p);
     };
     const each = (node, fn) => {
