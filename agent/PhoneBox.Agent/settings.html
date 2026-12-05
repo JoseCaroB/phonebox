@@ -6,9 +6,16 @@
 <title>PhoneBox Settings</title>
 <link rel="icon" href="/favicon.ico">
 <script>
-// The local port needs the key (LocalAuth.cs): when the sign-in ends (a new key, an expired cookie), the next answer is
-// 401 and a reload shows how to open the settings again, instead of a page that silently fails to load or save.
-(() => { const f = window.fetch; let gone = false; window.fetch = async (...a) => { const r = await f(...a); if (r.status === 401 && !gone) { gone = true; location.reload(); } return r; }; })();
+// The local port needs the key (LocalAuth.cs). When the sign-in ends (a new key, an expired cookie) /api/info answers
+// {locked: true}, and a reload shows how to open the settings again instead of a page that silently fails to save.
+// Asked every minute and when the tab comes back; fetch is not wrapped, so the web demo's own fetch stays in charge.
+(() => {
+  const check = async () => {
+    try { const r = await fetch('/api/info', { cache: 'no-store' }); if (r.ok && (await r.json())?.locked === true) location.reload(); } catch (_) {}
+  };
+  setInterval(check, 60_000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+})();
 </script>
 <style>
 :root {
