@@ -60,3 +60,32 @@ dotnet test agent/PhoneBox.Agent.Tests
 
 Una APK compilada por ti está firmada con otra clave que la de las releases: si tenías instalada la oficial, Android
 pedirá desinstalarla primero (se pierde el emparejamiento del teléfono; vuelve a emparejarlo).
+
+## Releases propias (GitHub Actions en el fork)
+
+Sin ningún secreto, en cada pull request y en cada push a `main` corren `build` (agente en Windows/Linux/macOS con sus
+tests y smoke tests, APK de depuración con lint y tests, pruebas de UI) e `ios`. `setup` prueba los instaladores contra
+la última release publicada de este repositorio; mientras no haya ninguna, esos trabajos se saltan.
+
+Para publicar una release con *Actions › release › Run workflow* hacen falta estos secretos del repositorio, todos tuyos:
+
+1. **APK:** crea una vez tu keystore y guárdalo bien (si lo pierdes, la app no se podrá actualizar):
+
+   ```powershell
+   keytool -genkeypair -v -keystore phonebox-release.jks -alias phonebox -keyalg RSA -keysize 4096 -validity 10000
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("phonebox-release.jks")) | gh secret set PHONEBOX_KEYSTORE_BASE64 -R JoseCaroB/phonebox
+   gh secret set PHONEBOX_STORE_PASSWORD -R JoseCaroB/phonebox
+   gh secret set PHONEBOX_KEY_ALIAS -R JoseCaroB/phonebox -b phonebox
+   gh secret set PHONEBOX_KEY_PASSWORD -R JoseCaroB/phonebox
+   ```
+
+2. **macOS** (la release lo exige aunque no uses Mac): `bash tools/make-macos-signing-cert.sh --set-secrets` desde Git
+   Bash crea un certificado propio y guarda `MACOS_SIGNING_P12_BASE64` y `MACOS_SIGNING_P12_PASSWORD`.
+3. **Windows:** sin SignPath el `PhoneBoxAgent.exe` sale sin firma Authenticode: SmartScreen avisará al instalarlo y el
+   agente nunca se actualiza solo (solo desde *Settings › Updates*). Para firmarlo haría falta un certificado de firma de
+   código propio (o SignPath) y la variable `SIGNPATH_SIGNING_POLICY`.
+4. Activa **Pages** con origen *GitHub Actions* (Settings › Pages) para que `pages.yml` publique
+   `https://josecarob.github.io/phonebox/pair/`, la página que abre el QR de emparejamiento.
+
+Antes de cada release sube la versión en `PhoneBox.Agent.csproj` y en `android/app/build.gradle.kts` (deben coincidir).
+El bucket de Scoop y los manifiestos de winget son del proyecto original y no se tocan desde el fork.
