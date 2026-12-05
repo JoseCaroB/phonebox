@@ -5,11 +5,11 @@
 .DESCRIPTION
   Run it from a normal PowerShell window (not "Run as administrator"):
 
-    irm https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.ps1 | iex
+    irm https://raw.githubusercontent.com/JoseCaroB/phonebox/main/setup.ps1 | iex
 
   With options:
 
-    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.ps1))) -NoPhone
+    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/JoseCaroB/phonebox/main/setup.ps1))) -NoPhone
 
   What it does, asking first before anything outside the PhoneBox folders:
     1. Checks this PC (Windows 10/11 x64 or Windows 11 ARM64) and finds the latest PhoneBox release.
@@ -48,7 +48,7 @@ param(
     [switch]$AllowAdministrator
 )
 
-$Repo = 'ersinkoc/phonebox'
+$Repo = 'JoseCaroB/phonebox'   # this fork's releases (personal hardened build)
 $Package = 'net.oxog.phonebox.deskpanel'
 $SettingsUrl = 'http://127.0.0.1:8765'
 
@@ -537,7 +537,8 @@ function Install-PhoneBox {
             }
             if ($up) {
                 Write-Ok "PhoneBox is running: settings at $SettingsUrl (also from the tray icon)"
-                try { Start-Process $SettingsUrl } catch { }
+                # a second start of the agent opens the settings signed in (the local port needs its key: LocalAuth.cs)
+                try { Start-Process -FilePath $exe -WorkingDirectory $app } catch { }
             } elseif ($blocked) {
                 # explained above
             } elseif (-not (Test-Path $exe)) {

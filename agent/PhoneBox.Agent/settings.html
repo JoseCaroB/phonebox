@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PhoneBox Settings</title>
 <link rel="icon" href="/favicon.ico">
+<script>
+// The local port needs the key (LocalAuth.cs). When the sign-in ends (a new key, an expired cookie) /api/info answers
+// {locked: true}, and a reload shows how to open the settings again instead of a page that silently fails to save.
+// Asked every minute and when the tab comes back; fetch is not wrapped, so the web demo's own fetch stays in charge.
+(() => {
+  const check = async () => {
+    try { const r = await fetch('/api/info', { cache: 'no-store' }); if (r.ok && (await r.json())?.locked === true) location.reload(); } catch (_) {}
+  };
+  setInterval(check, 60_000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+})();
+</script>
 <style>
 :root {
   --bg: #f4f5f7; --panel: #ffffff; --panel-2: #f8f9fb; --line: #e3e6eb; --text: #14171c; --muted: #6b7280;
@@ -4336,8 +4348,12 @@ function renderWebhooks(lan) {
     [t('s.wh.exRefresh'), `curl -X POST ${local}/api/refresh`],
     ['PowerShell', `Invoke-RestMethod -Method Post ${local}/api/push/cpu-fan -Body 1450`],
   ];
+  // the local port needs a key too (LocalAuth.cs): the webhook key goes last, so the examples still read the same;
+  // the full key is only in what gets copied
+  const withKey = (c, k) => c.startsWith('Invoke-RestMethod') ? `${c} -Headers @{ Authorization = 'Bearer ${k}' }` : `${c} -H "Authorization: Bearer ${k}"`;
+  const shown = token ? token.slice(0, 6) + '…' : '…';
   // the label is not called `t`: that name is the translation helper, and shadowing it made these examples throw
-  $('whExamples').replaceChildren(...ex.map(([label, c]) => h('div', { class: 'ex' }, h('span', {}, label), h('code', { class: 'cmdline', title: t('s.wh.clickToCopy'), onclick: () => { navigator.clipboard?.writeText(c); toast(t('s.wh.copied')); } }, c))));
+  $('whExamples').replaceChildren(...ex.map(([label, c]) => h('div', { class: 'ex' }, h('span', {}, label), h('code', { class: 'cmdline', title: t('s.wh.clickToCopy'), onclick: () => { navigator.clipboard?.writeText(withKey(c, token)); toast(t('s.wh.copied')); } }, withKey(c, shown)))));
   $('whLan').replaceChildren(host
     ? h('div', {}, h('p', { class: 'hint', style: { marginTop: 0 } }, t('s.wh.lanHint')),
       h('div', { class: 'row', style: { gap: '8px', margin: '0 0 8px' } }, h('code', {}, token ? token.slice(0, 6) + '…' : tc('(generated on save)')),
@@ -5573,7 +5589,7 @@ $('openPhone').onclick = async () => {
 $('cityBtn').onclick = searchCity;
 function renderUpdate(u) {
   const s = u.status;
-  $('updRepo').textContent = cfg.updates?.repo || 'ersinkoc/phonebox';
+  $('updRepo').textContent = cfg.updates?.repo || 'JoseCaroB/phonebox';
   const line = (k, v) => [h('dt', {}, k), h('dd', {}, v)];
   $('updInfo').replaceChildren(
     ...line(t('s.adv.agent'), s.agentVersion + (s.agentUpdate ? ` → ${s.latest}` : ' ' + t('s.adv.upToDate')) + (u.installed ? '' : ' · ' + t('s.adv.notInstalledCopy'))),

@@ -6,6 +6,18 @@ using Xunit;
 /// <summary>Config normalization: templates, the pre-0.6.2 page migration, grid limits, ids and what the phone sees.</summary>
 public class ConfigTests
 {
+    [Theory]
+    [InlineData("{}", "JoseCaroB/phonebox")]
+    [InlineData("""{"updates":{"repo":""}}""", "JoseCaroB/phonebox")]
+    [InlineData("""{"updates":{"repo":"ersinkoc/phonebox"}}""", "JoseCaroB/phonebox")]
+    [InlineData("""{"updates":{"repo":"ErsinKoc/PhoneBox"}}""", "JoseCaroB/phonebox")]
+    [InlineData("""{"updates":{"repo":"someone/phonebox"}}""", "someone/phonebox")]
+    public void UpdatesComeFromTheForkUnlessAnotherRepositoryIsChosen(string json, string repo) =>
+        Assert.Equal(repo, Load(json).Updates.Repo);
+
+    [Fact]
+    public void UpdatesAreOffByDefault() => Assert.False(Load("{}").Updates.Auto);
+
     [Fact]
     public void UsbBatteryRemindersAreOptionalAndPublicWithoutPowerControls()
     {

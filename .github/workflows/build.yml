@@ -194,15 +194,21 @@ jobs:
         run: |
           chmod +x out/PhoneBoxAgent
           out/PhoneBoxAgent > agent.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8765/api/state > state.json && break; sleep 1; done
+          # the local port needs the key the agent writes beside its settings (LocalAuth.cs)
+          key_file="$HOME/.config/PhoneBox/local-key.txt"
+          if [ "$RUNNER_OS" = macOS ]; then key_file="$HOME/Library/Application Support/PhoneBox/local-key.txt"; fi
+          local_get() { curl -sf -H "X-PhoneBox-Local-Key: $(cat "$key_file" 2>/dev/null)" "$@"; }
+          for i in $(seq 1 30); do local_get http://127.0.0.1:8765/api/state > state.json && break; sleep 1; done
           sleep 4
-          curl -sf http://127.0.0.1:8765/api/state > state.json
-          curl -sf "http://127.0.0.1:8765/api/procs?top=3" > /dev/null; sleep 4
-          curl -sf "http://127.0.0.1:8765/api/procs?top=3" > procs.json
+          local_get http://127.0.0.1:8765/api/state > state.json
+          local_get "http://127.0.0.1:8765/api/procs?top=3" > /dev/null; sleep 4
+          local_get "http://127.0.0.1:8765/api/procs?top=3" > procs.json
           cat agent.log
           head -c 700 state.json; echo
           head -c 500 procs.json; echo
-          curl -sf http://127.0.0.1:8765/api/info; echo
+          local_get http://127.0.0.1:8765/api/info; echo
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8765/api/state)
+          echo "local port without the key: $code"; test "$code" = 401
           # the phone's USB port (named in the ready line) answers nothing without the app's key
           usb_port=$(sed -n 's/.*phone USB port \([0-9][0-9]*\).*/\1/p' agent.log | head -n 1)
           test -n "$usb_port"

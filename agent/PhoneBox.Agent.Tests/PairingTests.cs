@@ -47,15 +47,16 @@ public sealed class PairingTests
     }
 
     [Fact]
-    public void TooManyWrongCodesDropTheCurrentOne()
+    public void WrongCodesFromOthersDoNotCancelThePairing()
     {
         var codes = new PairingCodes();
         var (code, _, _) = codes.Start(Now);
         Assert.False(codes.Claim(null, Now));
         Assert.False(codes.Claim("", Now));
-        for (var i = 0; i < PairingCodes.MaxFailures; i++) Assert.False(codes.Claim("wrong" + i, Now));
-        Assert.False(codes.Claim(code, Now));
-        Assert.Equal(0, codes.Claims);
+        for (var i = 0; i < 100; i++) Assert.False(codes.Claim("wrong" + i, Now));
+        Assert.Equal(100, codes.Failures);
+        Assert.True(codes.Claim(code, Now));
+        Assert.Equal(1, codes.Claims);
     }
 
     [Fact]
@@ -64,7 +65,7 @@ public sealed class PairingTests
         var link = PairingCodes.Link("Desk PC & co", "ab12", 8766, ["192.168.1.10", "100.64.0.7"], "CODE_x-1");
         var uri = new Uri(link);
         Assert.Equal("https", uri.Scheme);
-        Assert.Equal("ersinkoc.github.io", uri.Host);
+        Assert.Equal("josecarob.github.io", uri.Host);
         Assert.Equal("/phonebox/pair/", uri.AbsolutePath);
         Assert.Equal("", uri.Query); // nothing a web server would receive
         Assert.Equal("#v=1&pc=Desk%20PC%20%26%20co&fp=ab12&port=8766&h=192.168.1.10,100.64.0.7&c=CODE_x-1", uri.Fragment);
@@ -72,7 +73,7 @@ public sealed class PairingTests
 
     [Fact]
     public void TheCheckCodeIsTheStartOfTheFingerprint() =>
-        Assert.Equal("AB12 CD34", PairingCodes.Check("ab12cd34" + new string('0', 56)));
+        Assert.Equal("AB12 CD34 EF56", PairingCodes.Check("ab12cd34ef56" + new string('0', 52)));
 
     [Fact]
     public void TheQrCodeIsAnSvg()

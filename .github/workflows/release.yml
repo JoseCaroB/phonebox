@@ -8,6 +8,11 @@ name: release
 # PHONEBOX_KEY_ALIAS and PHONEBOX_KEY_PASSWORD. Without them the workflow stops before publishing anything.
 # The macOS agent is signed with PhoneBox's own certificate, MACOS_SIGNING_P12_BASE64 and MACOS_SIGNING_P12_PASSWORD
 # (tools/make-macos-signing-cert.sh); without them the workflow stops too.
+#
+# In this fork (JoseCaroB/phonebox) every secret is your own: a keystore you make once with keytool for the APK, and a
+# certificate from tools/make-macos-signing-cert.sh --set-secrets for macOS. SignPath (Windows Authenticode) stays off
+# while the SIGNPATH_SIGNING_POLICY variable is empty, so the Windows agent is unsigned and only updates by hand
+# (UpdateService). The Scoop bucket and winget manifests belong to the original project and are not updated here.
 on:
   workflow_dispatch:
     inputs:
@@ -225,7 +230,7 @@ jobs:
           cat >> notes.md <<'EOF'
 
           ---
-          [Code signing policy](https://github.com/ersinkoc/phonebox#code-signing-policy) · [Privacy policy](https://github.com/ersinkoc/phonebox/blob/main/PRIVACY.md)
+          [Privacy policy](https://github.com/JoseCaroB/phonebox/blob/main/PRIVACY.md) · personal build of [ersinkoc/phonebox](https://github.com/ersinkoc/phonebox), not signed by its author
           EOF
       - name: Create the release
         env:
@@ -234,8 +239,9 @@ jobs:
           v="${{ needs.version.outputs.version }}"
           gh release create "v$v" dist/* --title "PhoneBox $v" --notes-file notes.md --target "${{ github.sha }}" ${{ inputs.draft && '--draft' || '' }}
       # a draft's downloads are not public yet, so the package manifests follow only published releases
+      # the bucket and the winget manifests name the original project: only its own releases update them
       - name: Update the Scoop bucket and the winget manifests
-        if: ${{ !inputs.draft }}
+        if: ${{ !inputs.draft && github.repository == 'ersinkoc/phonebox' }}
         run: |
           v="${{ needs.version.outputs.version }}"
           sha=$(sha256sum "dist/PhoneBoxAgent-$v-win-x64.zip" | cut -d' ' -f1)

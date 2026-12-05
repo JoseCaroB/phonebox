@@ -15,8 +15,9 @@ namespace PhoneBox.Agent;
 /// </summary>
 /// <param name="lanPort">The Wi-Fi listener's port, or null when the agent did not open one.</param>
 /// <param name="spotifyCallback">True for the browser's return from the Spotify sign-in, which a foreign site starts.</param>
+/// <param name="localAuth">The local port's password (see LocalAuth); null only in tests that check other ports.</param>
 internal sealed class RequestGate(int localPort, string[] sameOrigins, UsbLink usb, int? lanPort, ConfigStore config,
-    Func<HttpContext, bool> spotifyCallback, ILogger log)
+    Func<HttpContext, bool> spotifyCallback, ILogger log, LocalAuth? localAuth = null)
 {
     /// <summary>
     /// True when the request came from the iOS companion app, either by the explicit <c>X-PhoneBox-Platform: ios</c>
@@ -105,6 +106,11 @@ internal sealed class RequestGate(int localPort, string[] sameOrigins, UsbLink u
                 ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
                 return;
             }
+            if (localAuth is not null && !localAuth.Authorized(ctx.Request.Headers, ctx.Request.Cookies))
+            {
+                await Unauthenticated(ctx, next);
+                return;
+            }
         }
         // any request from the app shows the phone is there, not only a state poll: an app on the live stream polls
         // nothing, and a stream that is not yet (or no longer) open must not hide the phone from a permission prompt (#497)
@@ -125,5 +131,41 @@ internal sealed class RequestGate(int localPort, string[] sameOrigins, UsbLink u
         // only the panel may be framed, and only by the settings page itself (the live preview)
         ctx.Response.Headers["X-Frame-Options"] = ctx.Request.Path.StartsWithSegments("/panel") ? "SAMEORIGIN" : "DENY";
         await next();
+    }
+
+    /// <summary>
+    /// A local request without the key or the settings cookie: only the open paths (LocalAuth.IsOpenPath), the webhooks
+    /// with their own key and the Spotify sign-in's return get through, and none of them marks the phone as present or
+    /// changes the phone registry. A browser asking for a page gets the sign-in help; anything else gets 401.
+    /// </summary>
+    private async Task Unauthenticated(HttpContext ctx, Func<Task> next)
+    {
+        var req = ctx.Request;
+        ctx.Response.Headers.CacheControl = "no-store";
+        ctx.Response.Headers["X-Frame-Options"] = "DENY";
+        if (HttpMethods.IsGet(req.Method) && req.Path == "/api/info")
+        {
+            // the installer only checks that the agent answers: no paths, devices or phone state without the key
+            await ctx.Response.WriteAsJsonAsync(new { version = AppPaths.Version, os = AppPaths.Os, locked = true });
+            return;
+        }
+        var webhookKey = config.Get().Lan.WebhookToken;
+        var webhook = Lan.IsWebhook(req.Path) && !string.IsNullOrEmpty(webhookKey)
+            && !string.Equals(webhookKey, config.Get().Lan.Token, StringComparison.Ordinal)
+            && (Lan.Matches(req.Headers.Authorization, webhookKey) || Lan.MatchesQuery(req.Query["token"], webhookKey));
+        if (webhook || LocalAuth.IsOpenPath(req.Method, req.Path) || spotifyCallback(ctx))
+        {
+            await next();
+            return;
+        }
+        ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        if (HttpMethods.IsGet(req.Method) && !req.Path.StartsWithSegments("/api"))
+        {
+            ctx.Response.ContentType = "text/html; charset=utf-8";
+            ctx.Response.Headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'";
+            await ctx.Response.WriteAsync(LocalAuth.SignInPage);
+        }
+        else
+            log.LogInformation("local request without the key refused: {Method} {Path}", req.Method, req.Path.Value);
     }
 }

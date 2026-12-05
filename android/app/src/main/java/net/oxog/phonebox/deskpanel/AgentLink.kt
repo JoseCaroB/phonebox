@@ -871,7 +871,8 @@ class AgentLink(private val context: Context) {
          * The start of the certificate fingerprint, shown on the computer next to the QR code and in the phone's
          * confirmation: a link from anyone else (another computer, a message) shows a different code.
          */
-        val check: String get() = fingerprint.take(8).uppercase().chunked(4).joinToString(" ")
+        // 12 hex digits (48 bits), the same as the agent's PairingCodes.Check: a look-alike certificate is out of reach
+        val check: String get() = fingerprint.take(12).uppercase().chunked(4).joinToString(" ")
 
         companion object {
             private val FINGERPRINT = Regex("^[0-9a-f]{64}$")
@@ -893,14 +894,14 @@ class AgentLink(private val context: Context) {
             }
 
             /**
-             * Reads https://ersinkoc.github.io/phonebox/pair/#v=1&... (the QR code; the data is in the fragment so it
+             * Reads https://josecarob.github.io/phonebox/pair/#v=1&... (the QR code; the data is in the fragment so it
              * never reaches a web server) or phonebox://pair?v=1&... (the "Open in PhoneBox" button on that page).
              * Anything malformed returns null.
              */
             fun parse(uri: Uri?): PairLink? {
                 if (uri == null) return null
                 val raw = when {
-                    uri.scheme == "https" && uri.host == "ersinkoc.github.io" && uri.path?.startsWith("/phonebox/pair") == true -> uri.encodedFragment
+                    uri.scheme == "https" && uri.host == "josecarob.github.io" && uri.path?.startsWith("/phonebox/pair") == true -> uri.encodedFragment
                     uri.scheme == "phonebox" && uri.host == "pair" -> uri.encodedQuery
                     else -> null
                 } ?: return null

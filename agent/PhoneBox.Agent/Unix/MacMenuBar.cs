@@ -256,7 +256,8 @@ internal static class MacMenuBar
     };
 
     /// <summary>The menu: what the agent is doing, and what the user can ask of it.</summary>
-    internal static MenuEntry[] Entries(AdbReverse adb, UpdateService updates, IHostApplicationLifetime life, string settingsUrl, string configDir)
+    internal static MenuEntry[] Entries(AdbReverse adb, UpdateService updates, IHostApplicationLifetime life, string settingsUrl, string configDir,
+        LocalAuth? auth = null)
     {
         static void Open(string target) => OpenUrl(target);
         var app = UpdateService.BundleDir(AppContext.BaseDirectory);
@@ -265,7 +266,7 @@ internal static class MacMenuBar
             new("PhoneBox " + AppPaths.Version),
             new("Waiting for a phone…", DynamicTitle: () => PhoneTitle(ApprovalStore.LinkVia(adb.Connected))),
             MenuEntry.Separator,
-            new("Open Settings", () => Open(settingsUrl), Key: ","),
+            new("Open Settings", () => Open(auth?.LoginUrl(settingsUrl) ?? settingsUrl), Key: ","),
             MenuEntry.Separator,
             new("Install update", () => _ = updates.ApplyAsync(), DynamicTitle: () => "Install update " + updates.Status().Latest,
                 Visible: () => updates.Status() is { AgentUpdate: true } or { AppUpdate: true }),
