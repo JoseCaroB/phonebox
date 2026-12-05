@@ -215,7 +215,7 @@ public static class ClaudeHook
         var tool = Str(input, "tool_name") ?? "";
         // the switch is read live, not from the snapshot the hook started with
         if (workBuddy is not null && cfg.Get().WorkBuddy is { AlwaysAllow: true } live
-            && OffersAlways(a.Kind, a.HighRisk) && WorkBuddyAlways.Rememberable(cwd, tool))
+            && OffersAlways(a.Kind, a.HighRisk || IsHighRisk(tool)) && WorkBuddyAlways.Rememberable(cwd, tool))
         {
             if (WorkBuddyAlways.IsAlways(cwd, tool, homeDir))
             {
@@ -338,7 +338,7 @@ public static class ClaudeHook
         var shownCwd = cwd.Length <= 1000 ? cwd : "…" + cwd[^999..];
         return new Approval(ApprovalStore.NewId(), source, sessionId, project, shownCwd, ToolTitle(tool), question ? QuestionDetail(ti) : Detail(tool, ti),
             ti.ValueKind == JsonValueKind.Object ? Str(ti, "description") : null, now, now + Math.Clamp(timeoutSec ?? c.TimeoutSec, 10, 3600) * 1000L,
-            question ? "question" : "permission", HighRisk: !question && IsHighRisk(tool),
+            question ? "question" : "permission", HighRisk: !question && (c.DoubleTapAllWrites ? IsHighRisk(tool) : RiskRules.IsHighRisk(tool, ti, cwd)),
             Options: question ? choices : null, Custom: question && choices is not null && typed);
     }
 
@@ -442,7 +442,7 @@ public static class ClaudeHook
     // carries the command and paths the agent asks about
     // Windows runs curl.exe (the hook may run in PowerShell, where curl is Invoke-WebRequest); WSL, Linux and macOS curl
     private static string HookCommand(int port, string endpoint, bool windows) =>
-        $"{(windows ? "curl.exe" : "curl")} -s --noproxy 127.0.0.1 --max-time 3600 -X POST http://127.0.0.1:{port}{endpoint} -H \"Content-Type: application/json\" --data-binary \"@-\"";
+        $"{(windows ? "curl.exe" : "curl")} -s --noproxy 127.0.0.1 --max-time 3600 -X POST {LocalAuth.HookUrl(port, endpoint)} -H \"Content-Type: application/json\" --data-binary \"@-\"";
 
     // One event that withdraws a card: short (the agent answers at once) and never blocking Claude Code
     private static void ConfigureContinued(JsonObject hooks, string ev, bool install, int port, bool windows) =>

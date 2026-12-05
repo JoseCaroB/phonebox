@@ -153,7 +153,7 @@
     return shown.length ? shown : null;
   }
   function publicConfig(c) {
-    const options = (w) => w.type === 'command' ? Object.fromEntries(Object.entries(w.options || {}).filter(([k]) => k === 'title' || k === 'interval')) : w.options ?? null;
+    const options = (w) => w.type === 'command' ? Object.fromEntries(Object.entries(w.options || {}).filter(([k]) => ['title', 'interval', 'manual', 'confirm'].includes(k))) : w.options ?? null;
     return {
       weather: c.weather, codexBar: c.codexBar, night: c.night, display: c.display,
       // homePage: the agent sends a device's own home page (Settings › Phones); the demo has no devices, so a config
@@ -217,6 +217,13 @@
       { label: 'Webhooks', value: 'done', level: 'ok' }, 'Water the plants'] }, at: now() - 600e3, expiresAt: null },
   });
   let pushVersion = 1;
+  const demoActions = [
+    { ago: 40, kind: 'approval', what: 'Claude Code · phonebox · Run a command: npm test', detail: 'allow', ok: true },
+    { ago: 310, kind: 'command', what: 'Docker containers', detail: 'tapped on the phone', ok: true },
+    { ago: 1900, kind: 'kill', what: 'node', detail: '2 ended', ok: true },
+    { ago: 2400, kind: 'approval', what: 'Claude Code · phonebox · Run a command: git push origin main', detail: 'deny', ok: false },
+    { ago: 5200, kind: 'shortcut', what: 'Screen Off', detail: 'pressed', ok: true },
+  ];
   let rulesPaused = 0;
   // the phone reports its battery through /api/phone/battery; /api/charge serves the last report
   let phoneBattery = { level: 72, plugged: true, temp: 29, at: now() - 20e3, source: 'usb', usb: 'configured' };
@@ -1274,6 +1281,9 @@
       bc.postMessage({ type: 'decided', id });
       return json({ ok: true });
     }
+    // Settings › Action history: made-up entries, newest first
+    if (path === '/api/actions' && method === 'GET') return json({ max: 300, items: demoActions.map((a) => ({ ...a, at: now() - a.ago * 1000 })) });
+    if (path === '/api/actions/clear' && method === 'POST') { demoActions.length = 0; return json({ ok: true }); }
     if (path === '/api/push' && method === 'GET') return json({ version: pushVersion, items: livePush() });
     if (path === '/api/push' && method === 'DELETE') {
       const baseVersion = pushVersion;

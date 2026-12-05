@@ -54,6 +54,8 @@ AppPaths.RestrictConfig(configPath);
 var configStore = new ConfigStore(configPath);
 // the local port's password (local-key.txt beside config.json): see LocalAuth
 var localAuth = LocalAuth.LoadOrCreate(localKeyPath);
+LocalAuth.HookQuery = "?k=" + localAuth.HookKey; // what Install hook writes into the coding agents' settings
+ActionLog.Open(Path.Combine(configDir, "actions.json")); // Settings › Action history
 configStore.PersistGenerated(); // keep the Wi-Fi token stable across restarts
 var lanCfg = configStore.Get().Lan;
 // a port Windows reserves or another program holds would stop the whole agent when it starts listening: Wi-Fi stays off
@@ -1339,6 +1341,10 @@ app.MapGet("/api/spectrum", (SpectrumAnalyzer spectrum) =>
     return Results.Json(new { shown, active = spectrum.Active, fps = SpectrumAnalyzer.Fps, b = shown ? spectrum.Frame() : null });
 });
 
+// Settings › Action history: what the phone made this computer do (local port only: not on the phones' allow-lists).
+app.MapGet("/api/actions", () => Results.Json(new { max = ActionLog.Max, items = ActionLog.Snapshot() }));
+app.MapPost("/api/actions/clear", () => { ActionLog.Clear(); return Results.Ok(new { ok = true }); });
+
 // Output of a command widget (the command itself stays here).
 app.MapGet("/api/widget/{page}/{widget}", (string page, string widget, bool? force, CommandRunner runner) =>
     runner.Get(page, widget, force == true) is { } r ? Results.Json(r) : Results.NotFound());
@@ -1524,6 +1530,8 @@ app.MapPost("/api/procs/kill", (string? name, int? pid, ProcessMonitor procs, Co
     if (!cfg.Get().AllowKill())
         return Results.Json(new KillResult(0, 0, "Terminating processes is disabled in the settings"), statusCode: 403);
     var r = pid is { } id ? procs.KillPid(id) : procs.Kill(name ?? "");
+    ActionLog.Add("kill", pid is { } one ? $"pid {one}" + (string.IsNullOrWhiteSpace(name) ? "" : $" ({name})") : name ?? "",
+        r.Error ?? $"{r.Killed} ended" + (r.Failed > 0 ? $", {r.Failed} left running" : ""), r.Killed > 0);
     return r.Killed > 0 ? Results.Json(r) : Results.Json(r, statusCode: 409);
 });
 
@@ -1562,6 +1570,37 @@ app.MapDelete("/api/settings/shortcut-icon", (string id, HttpRequest req, Config
         return Results.Ok(new { version = cfg.VersionText });
     }
 });
+
+// Hooks installed before they carried the hook key, or with a key that has since been replaced (local-key.txt
+// deleted), would be refused from now on: write the installed ones again, once per key and port. Hooks inside a WSL
+// distro that is not running are not reached; Install hook in the settings does those.
+app.Lifetime.ApplicationStarted.Register(() => Task.Run(() =>
+{
+    var marker = Path.Combine(configDir, "hook-key-state.txt");
+    var state = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"{localAuth.HookKey}:{Port}")));
+    try
+    {
+        // only the main profile: an agent started with its own --config (a test, a second profile) has another key and
+        // port, and must not rewrite the hooks the main one installed
+        if (!string.Equals(Path.GetFullPath(configDir), Path.GetFullPath(AppPaths.ConfigDir), StringComparison.OrdinalIgnoreCase)) return;
+        if (File.Exists(marker) && File.ReadAllText(marker).Trim() == state) return;
+        var c = configStore.Get();
+        var failed = 0;
+        void Refresh(string name, bool installed, Func<string?> install)
+        {
+            if (!installed) return;
+            if (install() is { } error) { failed++; app.Logger.LogWarning("{Name} hook not updated with the hook key: {Error}", name, error); }
+            else app.Logger.LogInformation("{Name} hook written again with the hook key", name);
+        }
+        Refresh("Claude Code", ClaudeHook.AllTargets(c.Claude).Any(t => t.Installed), () => ClaudeHook.ConfigureAll(true, Port, c.Claude));
+        Refresh("Codex", CodexHook.Installed(), () => CodexHook.Configure(true, Port, c.Claude.TimeoutSec));
+        Refresh("Cursor", CursorHook.Installed(CursorHook.HooksPath), () => CursorHook.ConfigureAll(true, Port, c.Claude.TimeoutSec, c.Cursor.WatchWsl));
+        Refresh("WorkBuddy", WorkBuddyHook.Installed(), () => WorkBuddyHook.Configure(true, Port, c.WorkBuddy.TimeoutSec));
+        Refresh("Pi", PiHook.Targets().Any(t => t.Installed), () => PiHook.ConfigureAll(true, Port, c.Claude.TimeoutSec));
+        if (failed == 0) AppPaths.WriteAllTextPrivate(marker, state + "\n");
+    }
+    catch (Exception e) { app.Logger.LogWarning("hooks not checked for the hook key: {Msg}", e.Message); }
+}));
 
 app.Lifetime.ApplicationStarted.Register(() =>
     app.Logger.LogInformation("PhoneBox agent {Version} ready on http://127.0.0.1:{Port}, phone USB port {UsbPort} (config: {Path})",
@@ -1744,7 +1783,11 @@ public partial class Program
             if (!(gate ?? ValueRateGate.Shared).TryTake(id))
                 return Results.Json(new { error = $"At most {ValueRateGate.PerSecond} values a second for one shortcut." }, statusCode: StatusCodes.Status429TooManyRequests);
         }
-        return Shortcuts.Run(cfg, id, log, push, audio, hold, number) is { } error ? Results.Problem(HintOrGeneric(error)) : Results.Ok();
+        var error = Shortcuts.Run(cfg, id, log, push, audio, hold, number);
+        // a slider sends a stream of values: only presses go in the action history
+        if (value is null && cfg.Shortcuts.FirstOrDefault(s => s.Id == id) is { } pressed)
+            ActionLog.Add("shortcut", string.IsNullOrWhiteSpace(pressed.Label) ? id : pressed.Label, error is null ? (hold ? "long press" : "pressed") : "failed", error is null);
+        return error is not null ? Results.Problem(HintOrGeneric(error)) : Results.Ok();
     }
 
     /// <summary>

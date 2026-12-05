@@ -2010,28 +2010,48 @@ W.command = {
   create(box, { o, page, w }) {
     const out = h('div', 'cmd-o', '…'), foot = h('div', 'cmd-f', '');
     box.append(h('div', 'w-title', o.title || en('Command')), out, foot);
-    let last = 0, busy = false, res = null;
+    // manual: the command runs only on a tap, never by itself (one that changes something on the computer);
+    // confirm: the first tap arms the widget and a second one within a few seconds runs it
+    const manual = o.manual === true, confirm = o.confirm === true;
+    box.classList.toggle('manual', manual);
+    let last = 0, busy = false, res = null, armed = false, armTimer = 0;
+    const idleText = () => manual ? t('w.tapToRun') : t('w.noOutput');
+    const draw = () => {
+      box.classList.toggle('armed', armed);
+      if (armed) { out.textContent = t('w.tapAgain'); out.classList.add('big'); return; }
+      const text = res?.output ?? '';
+      out.textContent = text || (res?.running ? t('w.running') : res ? idleText() : '…');
+      const short = text.length <= 14 && !text.includes('\n');
+      out.classList.toggle('big', short);
+    };
+    const disarm = () => { clearTimeout(armTimer); armed = false; draw(); };
     const load = async (force) => {
       if (busy) return;
       busy = true;
       try {
         res = await api(`/widget/${encodeURIComponent(page.id)}/${encodeURIComponent(w.id)}${force ? '?force=true' : ''}`, 'GET', 4000);
-        const text = res.output ?? '';
-        out.textContent = text || (res.running ? t('w.running') : t('w.noOutput'));
-        const short = text.length <= 14 && !text.includes('\n');
-        out.classList.toggle('big', short);
+        draw();
         box.classList.toggle('bad', res.ok === false);
       } catch (_) { if (!res) out.textContent = online ? t('w.unavailable') : '—'; }
       busy = false;
     };
-    box.addEventListener('click', () => { haptic(); last = Date.now(); load(true).then(() => setTimeout(() => load(false), 1500)); });
+    // a tap runs it; a drag over a long output scrolls it and is not a tap
+    box.addEventListener('click', () => {
+      haptic();
+      if (confirm && !armed) { armed = true; draw(); clearTimeout(armTimer); armTimer = setTimeout(disarm, 4000); return; }
+      if (armed) disarm();
+      last = Date.now();
+      load(true).then(() => setTimeout(() => load(false), 1500));
+    });
     return {
       update() {
         if (res?.at) foot.textContent = (res.running ? 'refreshing · ' : '') + ago(res.at) + (res.durationMs ? ` · ${Math.round(res.durationMs)} ms` : '');
-        if (!online || Date.now() - last < (res?.running || !res?.at ? 2000 : 5000)) return;
+        else if (manual && res) foot.textContent = '';
+        if (!online || Date.now() - last < (res?.running || (!res?.at && !manual) ? 2000 : 5000)) return;
         last = Date.now();
         load(false);
       },
+      destroy() { clearTimeout(armTimer); },
     };
   },
 };

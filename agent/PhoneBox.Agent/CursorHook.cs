@@ -128,11 +128,11 @@ public static class CursorHook
           "if (-not $b.Trim()) { $e = Get-Variable -Name input -ValueOnly -ErrorAction SilentlyContinue; " +
           "if ($e) { $b = @(foreach ($l in $e) { $l }) -join ' ' } }; " +
           "$r = Invoke-WebRequest -UseBasicParsing -Method Post " +
-          $"-Uri 'http://127.0.0.1:{port}{Endpoint}' -ContentType 'application/json; charset=utf-8' " +
+          $"-Uri 'http://127.0.0.1:{port}{Endpoint}{LocalAuth.HookQuery}' -ContentType 'application/json; charset=utf-8' " +
           "-Body ([Text.Encoding]::UTF8.GetBytes($b)) -TimeoutSec 3600; [Console]::Out.Write($r.Content) } catch { }; exit 0"
         // `|| true`: with the agent unreachable (WSL without mirrored networking) curl exits 7; Cursor would let the
         // command run anyway, but log the hook as failed every time
-        : $"curl -s --noproxy 127.0.0.1 --max-time 3600 -X POST http://127.0.0.1:{port}{Endpoint} -H \"Content-Type: application/json\" --data-binary \"@-\" || true";
+        : $"curl -s --noproxy 127.0.0.1 --max-time 3600 -X POST {LocalAuth.HookUrl(port, Endpoint)} -H \"Content-Type: application/json\" --data-binary \"@-\" || true";
 
     /// <summary>
     /// Where the hook is, for the settings page: the Windows (or native) profile, and the running distros' files that

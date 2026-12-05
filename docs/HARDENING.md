@@ -25,8 +25,14 @@ Ahora:
 
 - **Webhooks** (`/api/push`, `/api/notify`, `/api/goto`, `/api/refresh`) en el puerto local: ahora piden la clave de
   webhooks (`Authorization: Bearer <webhookToken>` o `?token=`), igual que por Wi-Fi, o la clave local.
-- **Siguen abiertos sin clave:** los hooks de los agentes de IA (`/api/hooks/*`, solo *piden* aprobación; responder
-  exige el teléfono o los ajustes), `/login`, el favicon y un `/api/info` reducido (versión y sistema) para el instalador.
+- **Hooks de los agentes de IA** (`/api/hooks/*`): llevan una clave propia en la dirección (`?k=…`), derivada de la
+  clave local y que solo abre los hooks. *Install hook* la escribe en el archivo del agente (por ejemplo
+  `~/.claude/settings.json`); si ese archivo se comparte, lo único que se filtra es poder *pedir* una aprobación.
+  Sin ella, cualquier programa del equipo podía mandar al teléfono tarjetas de aprobación inventadas. Al arrancar,
+  PhoneBox reescribe una vez los hooks que ya estaban instalados para añadirles la clave; los de una distro WSL
+  apagada se actualizan con *Install hook* desde los ajustes. Un hook sin clave recibe 401 y el agente de IA pregunta
+  en su propia ventana, como cuando el teléfono no está.
+- **Siguen abiertos sin clave:** `/login`, el favicon y un `/api/info` reducido (versión y sistema) para el instalador.
 - **Revocar todo:** borra `local-key.txt` y reinicia PhoneBox. Se crea una clave nueva y se cierran todas las sesiones.
 
 Con la cookie `SameSite=Strict`, una web externa tampoco puede disparar comandos con un `<img>` en navegadores antiguos
@@ -48,6 +54,46 @@ que no envían `Sec-Fetch-Site`.
 - El código de verificación sube de 8 a 12 caracteres (`AB12 CD34 EF56`) en el PC, el teléfono y la página de
   emparejamiento. Compáralo siempre antes de aceptar. **El agente y la app Android tienen que ser de esta versión.**
 
+## 4. Aprobaciones: el segundo toque solo para lo arriesgado
+
+El original marca como «alto riesgo» todo lo que no sea leer, así que casi todas las tarjetas piden dos toques y el
+segundo se vuelve un reflejo. Aquí el segundo toque queda para lo que cuesta deshacer o sale del proyecto
+(`RiskRules.cs`):
+
+- comandos que borran (`rm -rf`, `Remove-Item -Recurse`, `git clean`), reescriben historia o publican (`git push`,
+  `git reset --hard`, `npm publish`), tocan el sistema (`sudo`, registro, servicios, apagar), ejecutan código descargado
+  (`curl … | bash`, `iex`), matan procesos, salen a otra máquina (`ssh`, nubes, bases de datos) o tocan claves y
+  carpetas del sistema o de tu perfil; también los comandos de más de 1500 caracteres;
+- archivos escritos fuera de la carpeta del proyecto, o sensibles dentro de ella (`.env`, `.git`, `.github/workflows`,
+  certificados);
+- cualquier herramienta que no sea leer, una consola o editar un archivo (MCP, subagentes, herramientas nuevas).
+
+Una lista de patrones no reconoce todos los comandos peligrosos: la tarjeta muestra siempre el comando entero, léelo.
+Para volver al comportamiento del original pon `"claude": { "doubleTapAllWrites": true }` en `config.json`.
+
+## 5. Historial de acciones
+
+*Ajustes › Historial de acciones* lista lo último que el teléfono le hizo hacer al PC (300 entradas): comandos
+ejecutados con un toque, procesos terminados, respuestas a prompts de IA y atajos pulsados. Se guarda en
+`actions.json` junto a `config.json`, solo en el PC; el teléfono no puede leerlo.
+
+## 6. Widgets de comandos
+
+Tres opciones nuevas en el widget *Command*:
+
+- **Run only when tapped:** el comando no se repite solo; corre únicamente cuando lo tocas (para comandos que cambian
+  algo). Sin esta opción sigue ejecutándose cada N segundos mientras el widget está a la vista.
+- **Ask for a second tap:** el primer toque arma el widget y el segundo, en 4 segundos, lo ejecuta.
+- **Stop it after (seconds):** tiempo límite por widget (antes fijo en 20 s; de 1 a 600).
+
+La salida larga ahora se desplaza con el dedo y el máximo sube de 4000 a 8000 caracteres.
+
+## 7. Teléfonos con WebView antiguo (Galaxy J7 Prime, WebView 101)
+
+El panel usa CSS que Chromium 101 no tiene. Ahora `cq-units.js` aplica también las reglas `@container` (los widgets
+pequeños ocultan lo que no cabe), `compat.js` aporta el atributo `inert` (las tarjetas ocultas de un Smart Stack ya no
+reciben toques) y hay colores planos donde se usaba `color-mix()`.
+
 ## Compilar y probar (Windows)
 
 Necesitas el [.NET 10 SDK](https://dotnet.microsoft.com/download) y `adb`; para la app Android, JDK 17 y el Android
@@ -63,9 +109,11 @@ pedirá desinstalarla primero (se pierde el emparejamiento del teléfono; vuelve
 
 ## Releases propias (GitHub Actions en el fork)
 
-Sin ningún secreto, en cada pull request y en cada push a `main` corren `build` (agente en Windows/Linux/macOS con sus
-tests y smoke tests, APK de depuración con lint y tests, pruebas de UI) e `ios`. `setup` prueba los instaladores contra
-la última release publicada de este repositorio; mientras no haya ninguna, esos trabajos se saltan.
+Sin ningún secreto, en cada pull request y en cada push a `main` corre `build` con lo que se usa aquí: el agente de
+Windows (tests, instalador y smoke test), la APK de depuración con lint y tests, y las pruebas de UI. Los agentes de
+Windows ARM, Linux y macOS se compilan solo al publicar una release o lanzando `build` a mano con *Every platform*;
+`ios` se lanza solo a mano. `setup` prueba los instaladores contra la última release publicada de este repositorio
+cuando cambian; mientras no haya ninguna, esos trabajos se saltan.
 
 Para publicar una release con *Actions › release › Run workflow* hacen falta estos secretos del repositorio, todos tuyos:
 

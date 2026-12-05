@@ -214,10 +214,48 @@ public sealed class LocalAuthTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task HooksStillWorkWithoutTheKey()
+    public async Task HooksNeedTheirOwnKey()
     {
-        using var res = await Send(HttpMethod.Post, "/api/hooks/claude/permission", m => m.Content = new StringContent("{}"));
-        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        // without it any program on the computer could put made-up permission cards on the phone
+        using (var bare = await Send(HttpMethod.Post, "/api/hooks/claude/permission", m => m.Content = new StringContent("{}")))
+            Assert.Equal(HttpStatusCode.Unauthorized, bare.StatusCode);
+        using (var wrong = await Send(HttpMethod.Post, "/api/hooks/claude/permission?k=" + new string('a', 43), m => m.Content = new StringContent("{}")))
+            Assert.Equal(HttpStatusCode.Unauthorized, wrong.StatusCode);
+        using (var hook = await Send(HttpMethod.Post, "/api/hooks/claude/permission?k=" + _auth.HookKey, m => m.Content = new StringContent("{}")))
+            Assert.Equal(HttpStatusCode.OK, hook.StatusCode);
+        // the local key itself still opens everything, hooks included
+        using (var full = await Send(HttpMethod.Post, "/api/hooks/claude/permission", m => { m.Content = new StringContent("{}"); m.Headers.Add(LocalAuth.HeaderName, _auth.Key); }))
+            Assert.Equal(HttpStatusCode.OK, full.StatusCode);
+    }
+
+    [Fact]
+    public async Task TheHookKeyOpensNothingButTheHooks()
+    {
+        Assert.NotEqual(_auth.Key, _auth.HookKey);
+        Assert.NotEqual(_auth.CookieValue, _auth.HookKey);
+        using (var settings = await Send(HttpMethod.Get, "/api/settings?k=" + _auth.HookKey))
+            Assert.Equal(HttpStatusCode.Unauthorized, settings.StatusCode);
+        using (var asHeader = await Send(HttpMethod.Get, "/api/settings", m => m.Headers.Add(LocalAuth.HeaderName, _auth.HookKey)))
+            Assert.Equal(HttpStatusCode.Unauthorized, asHeader.StatusCode);
+        using (var answer = await Send(HttpMethod.Post, "/api/approvals/abc?decision=allow&k=" + _auth.HookKey))
+            Assert.Equal(HttpStatusCode.Unauthorized, answer.StatusCode);
+        // a hook path only by POST
+        using (var get = await Send(HttpMethod.Get, "/api/hooks/claude/permission?k=" + _auth.HookKey))
+            Assert.Equal(HttpStatusCode.Unauthorized, get.StatusCode);
+    }
+
+    [Fact]
+    public void HookCommandsCarryTheKeyInAQuotedAddress()
+    {
+        var before = LocalAuth.HookQuery;
+        try
+        {
+            LocalAuth.HookQuery = "";
+            Assert.Equal("http://127.0.0.1:8765/api/hooks/x", LocalAuth.HookUrl(8765, "/api/hooks/x"));
+            LocalAuth.HookQuery = "?k=abc";
+            Assert.Equal("\"http://127.0.0.1:8765/api/hooks/x?k=abc\"", LocalAuth.HookUrl(8765, "/api/hooks/x"));
+        }
+        finally { LocalAuth.HookQuery = before; }
     }
 
     [Fact]

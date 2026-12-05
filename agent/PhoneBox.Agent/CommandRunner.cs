@@ -9,12 +9,13 @@ public sealed record CommandResult(string Output, long At, bool Ok, bool Running
 /// <summary>
 /// Runs the PowerShell commands of "command" widgets. Commands live only in config.json on this PC; the phone
 /// asks for a widget by page and widget id and gets the cached output. A command runs at most once per its
-/// interval, and only while a phone is actually looking at it.
+/// interval, and only while a phone is actually looking at it; one set to "run only when tapped" runs only when the
+/// phone asks for it (<c>force</c>), never by itself.
 /// </summary>
 public sealed class CommandRunner(ConfigStore cfg, ILogger<CommandRunner> log)
 {
-    private const int MaxOutput = 4000;
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(20);
+    private const int MaxOutput = 8000;
+    internal const int DefaultTimeoutSec = 20, MaxTimeoutSec = 600;
     private readonly ConcurrentDictionary<string, CommandResult> _results = new();
     private readonly ConcurrentDictionary<string, byte> _running = new();
 
@@ -36,7 +37,10 @@ public sealed class CommandRunner(ConfigStore cfg, ILogger<CommandRunner> log)
 
         var cached = _results.GetValueOrDefault(key);
         var now = Now();
-        var stale = cached is null || now - cached.At < 0 || now - cached.At >= interval * 1000L;
+        // "run only when tapped": a command that changes something must not repeat because the page is open
+        var manual = w.Bool("manual") == true;
+        var stale = !manual && (cached is null || now - cached.At < 0 || now - cached.At >= interval * 1000L);
+        var timeout = TimeSpan.FromSeconds(Math.Clamp(w.Int("timeout") ?? DefaultTimeoutSec, 1, MaxTimeoutSec));
         if ((stale || force) && command.Trim() != "" && _running.TryAdd(key, 0))
             _ = StartWorker(async () =>
             {
@@ -45,7 +49,9 @@ public sealed class CommandRunner(ConfigStore cfg, ILogger<CommandRunner> log)
                     // Checked again when the worker starts: the page may have been hidden, or the command changed,
                     // while this run waited to be scheduled. Checked once more for its result (below).
                     if (!StillCurrent(pageId, widgetId, command)) return;
-                    var res = await RunAsync(command);
+                    log.LogInformation("command widget {Page}/{Widget} runs ({Why})", pageId, widgetId, force ? "tapped on the phone" : "its interval");
+                    if (force) ActionLog.Add("command", w.Str("title") is { Length: > 0 } title ? title : widgetId, "tapped on the phone");
+                    var res = await RunAsync(command, timeout);
                     if (StillCurrent(pageId, widgetId, command))
                         _results[key] = res;
                 }
@@ -69,7 +75,7 @@ public sealed class CommandRunner(ConfigStore cfg, ILogger<CommandRunner> log)
     private static string ResolveCommand(WidgetConfig w) =>
         (!OperatingSystem.IsWindows() && w.Str("commandUnix") is { } unix && !string.IsNullOrWhiteSpace(unix) ? unix : null) ?? w.Str("command") ?? "";
 
-    private async Task<CommandResult> RunAsync(string command)
+    private async Task<CommandResult> RunAsync(string command, TimeSpan timeout)
     {
         var sw = Stopwatch.StartNew();
         try
@@ -95,12 +101,12 @@ public sealed class CommandRunner(ConfigStore cfg, ILogger<CommandRunner> log)
             var stdout = new Capture();
             var stderr = new Capture();
             var pumps = Task.WhenAll(stdout.Pump(p.StandardOutput.BaseStream), stderr.Pump(p.StandardError.BaseStream));
-            using var cts = new CancellationTokenSource(Timeout);
+            using var cts = new CancellationTokenSource(timeout);
             try { await p.WaitForExitAsync(cts.Token); }
             catch (OperationCanceledException)
             {
                 try { p.Kill(entireProcessTree: true); } catch { }
-                return new CommandResult($"timed out after {Timeout.TotalSeconds:0} s", Now(), false, false, sw.Elapsed.TotalMilliseconds);
+                return new CommandResult($"timed out after {timeout.TotalSeconds:0} s", Now(), false, false, sw.Elapsed.TotalMilliseconds);
             }
             // The shell is done. A process it left running in the background (start /b, cmd &) inherits the output pipe
             // and may keep it open for ever: wait a moment for the rest of the output, not for that process.

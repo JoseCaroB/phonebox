@@ -13,8 +13,11 @@ namespace PhoneBox.Agent;
 /// <item>The settings page: the tray (or a second launch of the agent) opens <c>/login?c=…</c> with a one-time code that
 /// works once, for one minute. The answer sets an HttpOnly, SameSite=Strict cookie derived from the key, so the key itself
 /// never reaches the browser, its history or a log.</item>
-/// <item>A few paths stay open: the login page, the favicon, the coding agents' hooks (they only ask; answering needs the
-/// phone or the settings page), a minimal <c>/api/info</c> for the installer, and the webhooks with their own key.</item>
+/// <item>A few paths stay open: the login page, the favicon, a minimal <c>/api/info</c> for the installer, and the
+/// webhooks with their own key.</item>
+/// <item>The coding agents' hooks (<c>/api/hooks/*</c>) take a key of their own in <c>?k=</c>, derived from the local
+/// key: it sits in the agents' settings files (~/.claude/settings.json…), which people sync and share, and it opens
+/// nothing but the hooks. Without it any program could put made-up permission cards on the phone.</item>
 /// </list>
 /// Deleting <c>local-key.txt</c> and restarting the agent makes a new key and signs every browser out.
 /// </summary>
@@ -44,6 +47,22 @@ public sealed class LocalAuth
 
     /// <summary>The cookie's value: an HMAC of the key, so a cookie that leaks is not the key and a new key ends it.</summary>
     public string CookieValue => Base64Url(HMACSHA256.HashData(Encoding.UTF8.GetBytes(Key), "phonebox-settings-cookie-v1"u8));
+
+    /// <summary>The key the coding agents' hooks send: an HMAC of the local key, good for <c>/api/hooks/*</c> only.</summary>
+    public string HookKey => Base64Url(HMACSHA256.HashData(Encoding.UTF8.GetBytes(Key), "phonebox-hook-key-v1"u8));
+
+    /// <summary>
+    /// What the installed hooks add to their address: <c>?k=&lt;hook key&gt;</c> for the running agent, set once at startup.
+    /// Empty in tests that build hook commands without an agent.
+    /// </summary>
+    public static string HookQuery { get; set; } = "";
+
+    /// <summary>The hook's address for a shell command: quoted when it carries the key (a bare ? is a glob in zsh).</summary>
+    public static string HookUrl(int port, string endpoint) =>
+        HookQuery.Length == 0 ? $"http://127.0.0.1:{port}{endpoint}" : $"\"http://127.0.0.1:{port}{endpoint}{HookQuery}\"";
+
+    /// <summary>True when a hook's request carries the hook key in <c>?k=</c>.</summary>
+    public bool HookAuthorized(string? given) => Same(given, Encoding.UTF8.GetBytes(HookKey));
 
     /// <summary>Where the key is kept for the default settings (an agent started with --config keeps it beside that file).</summary>
     public static string DefaultPath => Path.Combine(AppPaths.ConfigDir, FileName);
@@ -155,12 +174,15 @@ public sealed class LocalAuth
 
     /// <summary>
     /// Local paths that work without the key. Each is either harmless or checks a key of its own:
-    /// the login page and favicon, the coding agents' hooks (asking only), the installer's liveness check, and the
-    /// webhooks (checked by the gate against the webhook key).
+    /// the login page and favicon and the installer's liveness check. The webhooks and the coding agents' hooks are
+    /// checked by the gate against their own keys (see <see cref="IsHookPath"/>).
     /// </summary>
     public static bool IsOpenPath(string method, PathString path) =>
-        (HttpMethods.IsGet(method) && (path == "/login" || path == "/favicon.ico" || path == "/api/info"))
-        || (HttpMethods.IsPost(method) && path.StartsWithSegments("/api/hooks"));
+        HttpMethods.IsGet(method) && (path == "/login" || path == "/favicon.ico" || path == "/api/info");
+
+    /// <summary>A coding agent's hook: POST /api/hooks/…, opened by the hook key.</summary>
+    public static bool IsHookPath(string method, PathString path) =>
+        HttpMethods.IsPost(method) && path.StartsWithSegments("/api/hooks");
 
     /// <summary>The page for a browser without the cookie: how to open the settings signed in.</summary>
     public const string SignInPage = """

@@ -1,11 +1,24 @@
 name: build
 
+# In this fork a push or a pull request builds and tests what is used here: the Windows agent, the Android app and
+# the panel. The other agents (Windows on ARM, Linux, macOS with its signing and disk image) run when the release
+# calls this workflow, or by hand with "Every platform" ticked.
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      full:
+        description: Every platform (Windows on ARM, Linux, macOS), as a release does
+        type: boolean
+        default: false
   workflow_call:
+    inputs:
+      full:
+        description: Every platform; the release needs them all
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -75,11 +88,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: windows-latest, rid: win-x64, tfm: net10.0-windows10.0.19041.0 }
-          - { os: windows-11-arm, rid: win-arm64, tfm: net10.0-windows10.0.19041.0 }
-          - { os: ubuntu-latest, rid: linux-x64, tfm: net10.0 }
-          - { os: macos-latest, rid: osx-arm64, tfm: net10.0 }
+        # inputs.full is empty on a push or a pull request
+        include: ${{ fromJSON(inputs.full
+          && '[{"os":"windows-latest","rid":"win-x64","tfm":"net10.0-windows10.0.19041.0"},{"os":"windows-11-arm","rid":"win-arm64","tfm":"net10.0-windows10.0.19041.0"},{"os":"ubuntu-latest","rid":"linux-x64","tfm":"net10.0"},{"os":"macos-latest","rid":"osx-arm64","tfm":"net10.0"}]'
+          || '[{"os":"windows-latest","rid":"win-x64","tfm":"net10.0-windows10.0.19041.0"}]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

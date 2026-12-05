@@ -1023,9 +1023,14 @@ html.beat-3 .sess.busy .st, html.beat-4 .sess.shell .st, html.beat-2 .sess.waiti
 /* ---------- command ---------- */
 .w-command { padding: 9px 12px; display: flex; flex-direction: column; gap: 3px; --c: #38bdf8; }
 .w-command.bad { --c: #f87171; }
-.cmd-o { flex: 1; min-height: 0; overflow: hidden; white-space: pre; font: 11.5px/1.35 "Roboto Mono", monospace; color: #d5dce5; }
+.cmd-o { flex: 1; min-height: 0; overflow: hidden; overflow-y: auto; touch-action: pan-y; scrollbar-width: none; white-space: pre; font: 11.5px/1.35 "Roboto Mono", monospace; color: #d5dce5; }
 .cmd-o.big { display: flex; align-items: center; white-space: nowrap; font: 300 min(42cqh, 14cqw)/1 Roboto, sans-serif; letter-spacing: -0.02em; color: var(--text); }
 .w-command.bad .cmd-o { color: #fca5a5; }
+.cmd-o::-webkit-scrollbar { display: none; }
+.cmd-o.big { overflow: hidden; }
+.w-command.manual .w-title::after { content: " ▸"; opacity: .6; }
+.w-command.armed { box-shadow: inset 0 0 0 2px var(--warn, #fbbf24); }
+.w-command.armed .cmd-o { color: var(--warn, #fbbf24); font-size: min(26cqh, 9cqw); }
 .cmd-f { font-size: 10.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @container (max-height: 70px) { .w-command .cmd-f { display: none; } }
 
