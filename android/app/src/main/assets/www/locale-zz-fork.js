@@ -169,6 +169,7 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     "panel": {
       "Show more": "Ver más",
       "Show less": "Ver menos",
+      "Terminal": "Terminal",
       "No computer paired over Wi-Fi": "Ningún ordenador emparejado por Wi-Fi",
       "Pair another computer over Wi-Fi to switch here": "Empareja otro ordenador por Wi-Fi para cambiar aquí"
     }
@@ -221,7 +222,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "Daha fazla göster",
-      "Show less": "Daha az göster"
+      "Show less": "Daha az göster",
+      "Terminal": "Terminal"
     }
   },
   "de": {
@@ -272,7 +274,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "Mehr anzeigen",
-      "Show less": "Weniger anzeigen"
+      "Show less": "Weniger anzeigen",
+      "Terminal": "Terminal"
     }
   },
   "fr": {
@@ -323,7 +326,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "Afficher plus",
-      "Show less": "Afficher moins"
+      "Show less": "Afficher moins",
+      "Terminal": "Terminal"
     }
   },
   "it": {
@@ -374,7 +378,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "Mostra altro",
-      "Show less": "Mostra meno"
+      "Show less": "Mostra meno",
+      "Terminal": "Terminale"
     }
   },
   "pt": {
@@ -425,7 +430,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "Mostrar mais",
-      "Show less": "Mostrar menos"
+      "Show less": "Mostrar menos",
+      "Terminal": "Terminal"
     }
   },
   "pt-BR": {
@@ -476,7 +482,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "Mostrar mais",
-      "Show less": "Mostrar menos"
+      "Show less": "Mostrar menos",
+      "Terminal": "Terminal"
     }
   },
   "ro": {
@@ -527,7 +534,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "Arată mai mult",
-      "Show less": "Arată mai puțin"
+      "Show less": "Arată mai puțin",
+      "Terminal": "Terminal"
     }
   },
   "nl": {
@@ -578,7 +586,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "Meer tonen",
-      "Show less": "Minder tonen"
+      "Show less": "Minder tonen",
+      "Terminal": "Terminal"
     }
   },
   "pl": {
@@ -629,7 +638,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "Pokaż więcej",
-      "Show less": "Pokaż mniej"
+      "Show less": "Pokaż mniej",
+      "Terminal": "Terminal"
     }
   },
   "ru": {
@@ -680,7 +690,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "Показать больше",
-      "Show less": "Показать меньше"
+      "Show less": "Показать меньше",
+      "Terminal": "Терминал"
     }
   },
   "el": {
@@ -731,7 +742,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "Εμφάνιση περισσότερων",
-      "Show less": "Εμφάνιση λιγότερων"
+      "Show less": "Εμφάνιση λιγότερων",
+      "Terminal": "Τερματικό"
     }
   },
   "vi": {
@@ -782,7 +794,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "Hiện thêm",
-      "Show less": "Ẩn bớt"
+      "Show less": "Ẩn bớt",
+      "Terminal": "Terminal"
     }
   },
   "zh": {
@@ -833,7 +846,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "显示更多",
-      "Show less": "收起"
+      "Show less": "收起",
+      "Terminal": "终端"
     }
   },
   "zh-Hant": {
@@ -884,7 +898,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "顯示更多",
-      "Show less": "收合"
+      "Show less": "收合",
+      "Terminal": "終端機"
     }
   },
   "ja": {
@@ -935,7 +950,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "もっと見る",
-      "Show less": "折りたたむ"
+      "Show less": "折りたたむ",
+      "Terminal": "ターミナル"
     }
   },
   "ko": {
@@ -986,7 +1002,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "더 보기",
-      "Show less": "접기"
+      "Show less": "접기",
+      "Terminal": "터미널"
     }
   },
   "id": {
@@ -1037,7 +1054,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "Tampilkan lebih banyak",
-      "Show less": "Tampilkan lebih sedikit"
+      "Show less": "Tampilkan lebih sedikit",
+      "Terminal": "Terminal"
     }
   },
   "th": {
@@ -1088,7 +1106,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "แสดงเพิ่มเติม",
-      "Show less": "แสดงน้อยลง"
+      "Show less": "แสดงน้อยลง",
+      "Terminal": "เทอร์มินัล"
     }
   },
   "uk": {
@@ -1139,7 +1158,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "Показати більше",
-      "Show less": "Показати менше"
+      "Show less": "Показати менше",
+      "Terminal": "Термінал"
     }
   },
   "hi": {
@@ -1190,7 +1210,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "और दिखाएँ",
-      "Show less": "कम दिखाएँ"
+      "Show less": "कम दिखाएँ",
+      "Terminal": "टर्मिनल"
     }
   },
   "cs": {
@@ -1241,7 +1262,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "Zobrazit více",
-      "Show less": "Zobrazit méně"
+      "Show less": "Zobrazit méně",
+      "Terminal": "Terminál"
     }
   },
   "ar": {
@@ -1292,7 +1314,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
     },
     "panel": {
       "Show more": "عرض المزيد",
-      "Show less": "عرض أقل"
+      "Show less": "عرض أقل",
+      "Terminal": "الطرفية"
     }
   }
 }));

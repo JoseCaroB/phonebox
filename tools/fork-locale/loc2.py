@@ -83,3 +83,4 @@ def merge(out):
         out[lang]["strings"].update(dict(zip(SK,v[:n])))
         out[lang]["panel"]=dict(zip(PANEL,v[n:n+m]))
         out[lang]["catalog"].update(dict(zip(CAT,v[n+m:])))
+        out[lang]["panel"]["Terminal"]=v[n+m+CAT.index("Terminal")]  # the widget's default title on the phone

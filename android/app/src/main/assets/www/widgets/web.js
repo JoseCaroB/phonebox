@@ -42,6 +42,18 @@ const markFeedRead = (id) => {
   ids.push(id);
   store.set(FEEDS_READ, ids.slice(-FEEDS_READ_MAX));
 };
+// A feed that was given no name shows its address: without the part that says nothing ("feeds.", "www.", "rss.").
+const feedSourceName = (source) => {
+  const name = String(source || '');
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+){2,}$/i.test(name)) return name;
+  return name.replace(/^(feeds?|rss|www|news)\./i, '');
+};
+const feedSourceColor = (source) => {
+  let n = 0;
+  for (const ch of String(source || '')) n = (n * 31 + ch.codePointAt(0)) % 360;
+  return `hsl(${n}, 70%, 66%)`;
+};
+
 W.feeds = {
   needs: ['tick'],
   create(box, { o }) {
@@ -96,9 +108,12 @@ W.feeds = {
       // the list is rebuilt every minute (the ages): keep where it was scrolled to
       const top = list.scrollTop;
       list.replaceChildren(...items.map((it) => {
-        const meta = [showSource ? it.source : '', showTime && it.published ? ago(it.published) : ''].filter(Boolean).join(' · ');
+        const src = showSource ? feedSourceName(it.source) : '', age = showTime && it.published ? ago(it.published) : '';
         const link = it.openable && canOpen;
-        const row = h('div', 'fd-i' + (link ? ' link' + (read.has(it.id) ? ' read' : '') : ''), h('div', 'fd-t', it.title), meta ? h('div', 'fd-m', meta) : null);
+        const row = h('div', 'fd-i' + (link ? ' link' + (read.has(it.id) ? ' read' : '') : ''), h('div', 'fd-t', it.title),
+          src || age ? h('div', 'fd-m', src ? h('span', 'fd-src', src) : '', src && age ? h('span', 'fd-sep', ' · ') : '', age ? h('span', 'fd-ago', age) : '') : null);
+        // each source keeps one colour, so a list from several feeds can be told apart at a glance (the roomy layout)
+        row.style.setProperty('--s', feedSourceColor(it.source));
         row.onclick = () => open(it);
         return row;
       }));

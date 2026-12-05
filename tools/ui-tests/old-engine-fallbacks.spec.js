@@ -131,3 +131,19 @@ test('the later color-mix() fallbacks give the quota card, the note and the page
   expect(await note.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe('solid');
   expect(await note.locator('.note-t').evaluate((el) => getComputedStyle(el).color)).toBe('rgb(241, 245, 249)');
 });
+
+test('a button laid out as a column keeps its content stretched where the engine starts buttons at flex-start', async ({ page }) => {
+  // Chromium before 109 has button { align-items: flex-start } in its own stylesheet. A rule ahead of the panel's
+  // stands in for it: the panel's own rule for buttons has to put it back.
+  await page.route('**/panel/style.css', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: 'button{align-items:flex-start}\n' + await response.text() });
+  });
+  await open(page, [{ type: 'note', x: 0, y: 0, w: 6, h: 6, options: { text: 'Plain' } }]);
+  await page.evaluate(() => window.openOverview());
+  const map = page.locator('.ov-map').first();
+  await expect(map).toBeVisible();
+  // the page's map fills its tile instead of shrinking to the icons in it
+  const [mapWidth, tileWidth] = await map.evaluate((el) => [el.offsetWidth, el.parentElement.clientWidth]);
+  expect(mapWidth).toBeGreaterThan(tileWidth * 0.8);
+});
