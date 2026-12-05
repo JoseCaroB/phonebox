@@ -26,7 +26,7 @@ public sealed class TerminalSessions(ConfigStore cfg, ILogger<TerminalSessions> 
     private readonly ConcurrentDictionary<string, Session> _sessions = new();
     private readonly ConcurrentDictionary<string, Guard> _guards = new();
 
-    private Timer? _sweep;
+    private System.Threading.Timer? _sweep;
 
     private sealed class Guard { public int Failures; public long LockedUntil; }
 
@@ -91,7 +91,7 @@ public sealed class TerminalSessions(ConfigStore cfg, ILogger<TerminalSessions> 
         }
         Close(pageId, widgetId);
         // from the first session on, idle ones are ended even when no phone asks any more
-        lock (_guards) _sweep ??= new Timer(_ => Sweep(), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+        lock (_guards) _sweep ??= new System.Threading.Timer(_ => Sweep(), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
         var session = new Session(Convert.ToHexString(RandomNumberGenerator.GetBytes(24)), name) { LastUsed = Now() };
         _sessions[key] = session;
         ActionLog.Add("terminal", name, "opened from the phone");
