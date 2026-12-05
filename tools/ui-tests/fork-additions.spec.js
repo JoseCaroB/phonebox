@@ -63,3 +63,19 @@ test('Settings › Action history lists what the phone did, filters by kind and 
   // and the list has its entry in the settings index
   await expect(page.locator('#idxList a[href="#history"]')).toHaveText(/Action history/);
 });
+
+test('the whole output opens on the full screen, runs from there and closes', async ({ page }) => {
+  await panel(page, { title: 'Docker', manual: true, confirm: true });
+  const box = page.locator('.w-command');
+  await box.locator('.cmd-x').click();
+  // opening it is not a tap on the widget: nothing is armed and nothing ran
+  await expect(box).not.toHaveClass(/armed/);
+  const full = page.locator('.cmd-full');
+  await expect(full).toBeVisible();
+  await expect(full.locator('.cmdf-h b')).toHaveText('Docker');
+  expect(await full.locator('.cmdf-o').evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto');
+  await full.getByRole('button', { name: 'Run' }).click();
+  await expect(full.locator('.cmdf-o')).toHaveText(/^\d+$/); // the demo's made-up output
+  await full.getByRole('button', { name: 'Close' }).click();
+  await expect(full).toHaveCount(0);
+});

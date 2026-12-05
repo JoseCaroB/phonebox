@@ -14,7 +14,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "AI prompt",
       "s.history.shortcut": "Shortcut",
       "w.tapToRun": "Tap to run",
-      "w.tapAgain": "Tap again to run"
+      "w.tapAgain": "Tap again to run",
+      "w.cmdExpand": "Show the whole output",
+      "w.cmdRun": "Run"
     }
   },
   "es": {
@@ -30,7 +32,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "Prompt de IA",
       "s.history.shortcut": "Atajo",
       "w.tapToRun": "Toca para ejecutar",
-      "w.tapAgain": "Toca otra vez para ejecutar"
+      "w.tapAgain": "Toca otra vez para ejecutar",
+      "w.cmdExpand": "Ver toda la salida",
+      "w.cmdRun": "Ejecutar"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Ejecutar solo al tocar (nunca por sí solo)",
@@ -51,7 +55,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "Yapay zekâ istemi",
       "s.history.shortcut": "Kısayol",
       "w.tapToRun": "Çalıştırmak için dokunun",
-      "w.tapAgain": "Çalıştırmak için yeniden dokunun"
+      "w.tapAgain": "Çalıştırmak için yeniden dokunun",
+      "w.cmdExpand": "Tüm çıktıyı göster",
+      "w.cmdRun": "Çalıştır"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Yalnızca dokununca çalıştır (asla kendiliğinden değil)",
@@ -72,7 +78,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "KI-Rückfrage",
       "s.history.shortcut": "Kurzbefehl",
       "w.tapToRun": "Zum Ausführen tippen",
-      "w.tapAgain": "Zum Ausführen erneut tippen"
+      "w.tapAgain": "Zum Ausführen erneut tippen",
+      "w.cmdExpand": "Ganze Ausgabe anzeigen",
+      "w.cmdRun": "Ausführen"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Nur beim Antippen ausführen (nie von selbst)",
@@ -93,7 +101,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "Demande d’IA",
       "s.history.shortcut": "Raccourci",
       "w.tapToRun": "Appuyez pour exécuter",
-      "w.tapAgain": "Appuyez encore pour exécuter"
+      "w.tapAgain": "Appuyez encore pour exécuter",
+      "w.cmdExpand": "Afficher toute la sortie",
+      "w.cmdRun": "Exécuter"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Exécuter seulement à l’appui (jamais tout seul)",
@@ -114,7 +124,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "Richiesta IA",
       "s.history.shortcut": "Scorciatoia",
       "w.tapToRun": "Tocca per eseguire",
-      "w.tapAgain": "Tocca di nuovo per eseguire"
+      "w.tapAgain": "Tocca di nuovo per eseguire",
+      "w.cmdExpand": "Mostra tutto l’output",
+      "w.cmdRun": "Esegui"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Esegui solo al tocco (mai da solo)",
@@ -135,7 +147,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "Pedido de IA",
       "s.history.shortcut": "Atalho",
       "w.tapToRun": "Toque para executar",
-      "w.tapAgain": "Toque novamente para executar"
+      "w.tapAgain": "Toque novamente para executar",
+      "w.cmdExpand": "Mostrar toda a saída",
+      "w.cmdRun": "Executar"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Executar apenas ao tocar (nunca sozinho)",
@@ -156,7 +170,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "Prompt de IA",
       "s.history.shortcut": "Atalho",
       "w.tapToRun": "Toque para executar",
-      "w.tapAgain": "Toque de novo para executar"
+      "w.tapAgain": "Toque de novo para executar",
+      "w.cmdExpand": "Mostrar toda a saída",
+      "w.cmdRun": "Executar"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Executar somente ao tocar (nunca sozinho)",
@@ -177,7 +193,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "Solicitare IA",
       "s.history.shortcut": "Scurtătură",
       "w.tapToRun": "Atinge pentru a rula",
-      "w.tapAgain": "Atinge din nou pentru a rula"
+      "w.tapAgain": "Atinge din nou pentru a rula",
+      "w.cmdExpand": "Arată tot rezultatul",
+      "w.cmdRun": "Rulează"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Rulează doar la atingere (niciodată singură)",
@@ -198,7 +216,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "AI-vraag",
       "s.history.shortcut": "Snelkoppeling",
       "w.tapToRun": "Tik om uit te voeren",
-      "w.tapAgain": "Tik nogmaals om uit te voeren"
+      "w.tapAgain": "Tik nogmaals om uit te voeren",
+      "w.cmdExpand": "Hele uitvoer tonen",
+      "w.cmdRun": "Uitvoeren"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Alleen uitvoeren bij tikken (nooit vanzelf)",
@@ -219,7 +239,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "Pytanie AI",
       "s.history.shortcut": "Skrót",
       "w.tapToRun": "Dotknij, aby uruchomić",
-      "w.tapAgain": "Dotknij ponownie, aby uruchomić"
+      "w.tapAgain": "Dotknij ponownie, aby uruchomić",
+      "w.cmdExpand": "Pokaż całe wyjście",
+      "w.cmdRun": "Uruchom"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Uruchamiaj tylko po dotknięciu (nigdy samoczynnie)",
@@ -240,7 +262,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "Запрос ИИ",
       "s.history.shortcut": "Ярлык",
       "w.tapToRun": "Коснитесь для запуска",
-      "w.tapAgain": "Коснитесь ещё раз для запуска"
+      "w.tapAgain": "Коснитесь ещё раз для запуска",
+      "w.cmdExpand": "Показать весь вывод",
+      "w.cmdRun": "Запустить"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Запускать только по касанию (никогда самостоятельно)",
@@ -261,7 +285,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "Αίτημα ΤΝ",
       "s.history.shortcut": "Συντόμευση",
       "w.tapToRun": "Αγγίξτε για εκτέλεση",
-      "w.tapAgain": "Αγγίξτε ξανά για εκτέλεση"
+      "w.tapAgain": "Αγγίξτε ξανά για εκτέλεση",
+      "w.cmdExpand": "Εμφάνιση όλης της εξόδου",
+      "w.cmdRun": "Εκτέλεση"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Εκτέλεση μόνο με άγγιγμα (ποτέ από μόνη της)",
@@ -282,7 +308,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "Yêu cầu của AI",
       "s.history.shortcut": "Phím tắt",
       "w.tapToRun": "Chạm để chạy",
-      "w.tapAgain": "Chạm lần nữa để chạy"
+      "w.tapAgain": "Chạm lần nữa để chạy",
+      "w.cmdExpand": "Hiện toàn bộ đầu ra",
+      "w.cmdRun": "Chạy"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Chỉ chạy khi chạm (không bao giờ tự chạy)",
@@ -303,7 +331,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "AI 提示",
       "s.history.shortcut": "快捷键",
       "w.tapToRun": "点按运行",
-      "w.tapAgain": "再点一次运行"
+      "w.tapAgain": "再点一次运行",
+      "w.cmdExpand": "显示全部输出",
+      "w.cmdRun": "运行"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "仅在点按时运行（从不自动运行）",
@@ -324,7 +354,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "AI 提示",
       "s.history.shortcut": "捷徑",
       "w.tapToRun": "點按以執行",
-      "w.tapAgain": "再點一次以執行"
+      "w.tapAgain": "再點一次以執行",
+      "w.cmdExpand": "顯示全部輸出",
+      "w.cmdRun": "執行"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "僅在點按時執行（絕不自動執行）",
@@ -345,7 +377,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "AI の確認",
       "s.history.shortcut": "ショートカット",
       "w.tapToRun": "タップして実行",
-      "w.tapAgain": "もう一度タップして実行"
+      "w.tapAgain": "もう一度タップして実行",
+      "w.cmdExpand": "出力をすべて表示",
+      "w.cmdRun": "実行"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "タップしたときだけ実行（自動では実行しない）",
@@ -366,7 +400,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "AI 프롬프트",
       "s.history.shortcut": "바로가기",
       "w.tapToRun": "탭하여 실행",
-      "w.tapAgain": "다시 탭하여 실행"
+      "w.tapAgain": "다시 탭하여 실행",
+      "w.cmdExpand": "전체 출력 보기",
+      "w.cmdRun": "실행"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "탭할 때만 실행(자동 실행 안 함)",
@@ -387,7 +423,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "Permintaan AI",
       "s.history.shortcut": "Pintasan",
       "w.tapToRun": "Ketuk untuk menjalankan",
-      "w.tapAgain": "Ketuk lagi untuk menjalankan"
+      "w.tapAgain": "Ketuk lagi untuk menjalankan",
+      "w.cmdExpand": "Tampilkan seluruh keluaran",
+      "w.cmdRun": "Jalankan"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Jalankan hanya saat diketuk (tidak pernah otomatis)",
@@ -408,7 +446,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "คำขอของ AI",
       "s.history.shortcut": "ทางลัด",
       "w.tapToRun": "แตะเพื่อรัน",
-      "w.tapAgain": "แตะอีกครั้งเพื่อรัน"
+      "w.tapAgain": "แตะอีกครั้งเพื่อรัน",
+      "w.cmdExpand": "แสดงผลลัพธ์ทั้งหมด",
+      "w.cmdRun": "รัน"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "รันเมื่อแตะเท่านั้น (ไม่รันเอง)",
@@ -429,7 +469,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "Запит ШІ",
       "s.history.shortcut": "Ярлик",
       "w.tapToRun": "Торкніться, щоб запустити",
-      "w.tapAgain": "Торкніться ще раз, щоб запустити"
+      "w.tapAgain": "Торкніться ще раз, щоб запустити",
+      "w.cmdExpand": "Показати весь вивід",
+      "w.cmdRun": "Запустити"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Запускати лише після дотику (ніколи самостійно)",
@@ -450,7 +492,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "एआई अनुरोध",
       "s.history.shortcut": "शॉर्टकट",
       "w.tapToRun": "चलाने के लिए टैप करें",
-      "w.tapAgain": "चलाने के लिए फिर टैप करें"
+      "w.tapAgain": "चलाने के लिए फिर टैप करें",
+      "w.cmdExpand": "पूरा आउटपुट दिखाएँ",
+      "w.cmdRun": "चलाएँ"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "केवल टैप करने पर चलाएँ (अपने आप कभी नहीं)",
@@ -471,7 +515,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "Dotaz AI",
       "s.history.shortcut": "Zkratka",
       "w.tapToRun": "Klepnutím spustíte",
-      "w.tapAgain": "Dalším klepnutím spustíte"
+      "w.tapAgain": "Dalším klepnutím spustíte",
+      "w.cmdExpand": "Zobrazit celý výstup",
+      "w.cmdRun": "Spustit"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Spouštět jen po klepnutí (nikdy samo)",
@@ -492,7 +538,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.history.approval": "طلب ذكاء اصطناعي",
       "s.history.shortcut": "اختصار",
       "w.tapToRun": "انقر للتشغيل",
-      "w.tapAgain": "انقر مرة أخرى للتشغيل"
+      "w.tapAgain": "انقر مرة أخرى للتشغيل",
+      "w.cmdExpand": "عرض الناتج كله",
+      "w.cmdRun": "تشغيل"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "التشغيل عند النقر فقط (لا يعمل تلقائيًا أبدًا)",

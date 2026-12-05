@@ -2018,7 +2018,25 @@ W.command = {
   needs: ['tick'],
   create(box, { o, page, w }) {
     const out = h('div', 'cmd-o', '…'), foot = h('div', 'cmd-f', '');
-    box.append(h('div', 'w-title', o.title || en('Command')), out, foot);
+    // the whole output on the full screen, where it scrolls both ways: a small widget shows only its first lines
+    const expand = h('button', 'cmd-x', '⤢');
+    expand.type = 'button';
+    expand.setAttribute('aria-label', t('w.cmdExpand'));
+    box.append(h('div', 'w-title', o.title || en('Command')), expand, out, foot);
+    let full = null, fullOut = null;
+    const closeFull = () => { if (full) { full.remove(); full = null; fullOut = null; } };
+    const openFull = () => {
+      closeFull();
+      fullOut = h('pre', 'cmdf-o', '');
+      const run = h('button', 'ps-btn', t('w.cmdRun')), close = h('button', 'ps-btn', t('panel.close'));
+      run.type = close.type = 'button';
+      run.addEventListener('click', () => { haptic(); last = Date.now(); fullOut.textContent = t('w.running'); load(true).then(() => setTimeout(() => load(false), 1500)); });
+      close.addEventListener('click', () => { haptic(); closeFull(); });
+      full = h('div', 'cmd-full', h('div', 'cmdf-h', h('b', null, o.title || en('Command')), run, close), fullOut);
+      document.body.append(full);
+      draw();
+    };
+    expand.addEventListener('click', (e) => { e.stopPropagation(); haptic(); openFull(); });
     // manual: the command runs only on a tap, never by itself (one that changes something on the computer);
     // confirm: the first tap arms the widget and a second one within a few seconds runs it
     const manual = o.manual === true, confirm = o.confirm === true;
@@ -2032,6 +2050,8 @@ W.command = {
       out.textContent = text || (res?.running ? t('w.running') : res ? idleText() : '…');
       const short = text.length <= 14 && !text.includes('\n');
       out.classList.toggle('big', short);
+      if (fullOut) fullOut.textContent = text || (res?.running ? t('w.running') : idleText());
+      if (full) full.classList.toggle('bad', res?.ok === false);
     };
     const disarm = () => { clearTimeout(armTimer); armed = false; draw(); };
     const load = async (force) => {
@@ -2060,7 +2080,7 @@ W.command = {
         last = Date.now();
         load(false);
       },
-      destroy() { clearTimeout(armTimer); },
+      destroy() { clearTimeout(armTimer); closeFull(); },
     };
   },
 };

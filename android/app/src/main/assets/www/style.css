@@ -1029,6 +1029,15 @@ html.beat-3 .sess.busy .st, html.beat-4 .sess.shell .st, html.beat-2 .sess.waiti
 .cmd-o.big { display: flex; align-items: center; white-space: nowrap; font: 300 min(42cqh, 14cqw)/1 Roboto, sans-serif; letter-spacing: -0.02em; color: var(--text); }
 .w-command.bad .cmd-o { color: #fca5a5; }
 .cmd-o::-webkit-scrollbar { display: none; }
+.cmd-x { position: absolute; top: 2px; right: 2px; width: 34px; height: 30px; padding: 0; border: 0; background: none; color: var(--dim); font-size: 15px; line-height: 1; cursor: pointer; touch-action: manipulation; }
+.cmd-x:active { color: var(--text); }
+.cmd-full { position: fixed; z-index: 13; top: 10px; right: var(--pad-r); bottom: 18px; left: var(--pad-l); display: flex; flex-direction: column; padding: 12px 14px; background: #0c0e12; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 10px 40px rgba(0, 0, 0, .6); }
+.cmdf-h { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.cmdf-h b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
+.cmdf-o { flex: 1; min-height: 0; margin: 0; overflow: auto; touch-action: pan-x pan-y; -webkit-user-select: text; user-select: text; white-space: pre; font: 13px/1.4 "Roboto Mono", monospace; color: #d5dce5; }
+.cmd-full.bad .cmdf-o { color: #fca5a5; }
+body[data-theme="white"] .cmd-full { background: #fff; }
+body[data-theme="white"] .cmdf-o { color: var(--text); }
 .cmd-o.big { overflow: hidden; }
 .w-command.manual .w-title::after { content: " ▸"; opacity: .6; }
 .w-command.armed { box-shadow: inset 0 0 0 2px var(--warn, #fbbf24); }
