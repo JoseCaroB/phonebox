@@ -458,7 +458,12 @@ public sealed class UpdateConfig
     /// build: an update replaces the program that can run commands, so the owner starts it from Settings › Updates.
     /// </summary>
     public bool Auto { get; set; }
-    public string Repo { get; set; } = "ersinkoc/phonebox";
+    public string Repo { get; set; } = DefaultRepo;
+
+    /// <summary>This fork's releases (personal hardened build): updates never come from the original author's repository.</summary>
+    public const string DefaultRepo = "JoseCaroB/phonebox";
+    /// <summary>The original project's repository, which a config written by an upstream build still names.</summary>
+    public const string UpstreamRepo = "ersinkoc/phonebox";
 }
 
 public sealed class ClaudeConfig
@@ -1303,7 +1308,9 @@ public sealed partial class ConfigStore(string path)
         c.OpenCode.TimeoutSec = Math.Clamp(c.OpenCode.TimeoutSec, 10, 3600);
         c.OpenCode.AlwaysCountdownSec = Math.Clamp(c.OpenCode.AlwaysCountdownSec, 0, 60);
         c.WorkBuddy.AlwaysCountdownSec = Math.Clamp(c.WorkBuddy.AlwaysCountdownSec, 0, 60);
-        if (string.IsNullOrWhiteSpace(c.Updates.Repo)) c.Updates.Repo = "ersinkoc/phonebox";
+        // a config from an upstream build names the original repository: this build updates from the fork instead
+        if (string.IsNullOrWhiteSpace(c.Updates.Repo) || string.Equals(c.Updates.Repo.Trim(), UpdateConfig.UpstreamRepo, StringComparison.OrdinalIgnoreCase))
+            c.Updates.Repo = UpdateConfig.DefaultRepo;
         c.Lan.Port = Math.Clamp(c.Lan.Port, 1024, 65535);
         if (string.IsNullOrWhiteSpace(c.Lan.Token)) c.Lan.Token = NewToken();
         if (string.IsNullOrWhiteSpace(c.Lan.WebhookToken)) c.Lan.WebhookToken = NewToken();
