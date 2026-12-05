@@ -49,7 +49,7 @@ export function parseWidgets(raw) {
       } catch (_) {}
     }
     return { id: `card-${index}`, type: str, options: {}, enabled: true };
-  }).filter((x) => x && x.type && !['stack', 'command'].includes(x.type));
+  }).filter((x) => x && x.type && !['stack', 'command', 'palette', 'terminal'].includes(x.type));
 
   return normalized.filter((x) => x.enabled);
 }

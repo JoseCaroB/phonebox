@@ -359,6 +359,9 @@ input[type=color] { width: 42px; height: 34px; border: 1px solid var(--line); bo
 [dir="rtl"] #controlSettings .field input[type="checkbox"] { align-self: start; }
 [dir="rtl"] #general #adbFound, [dir="rtl"] #advanced #info dd { overflow-wrap: anywhere; min-width: 0; }
 [dir="rtl"] textarea.json { direction: ltr; text-align: left; overflow: auto; white-space: pre; }
+.cmd-test { margin: 6px 0 0; padding: 8px 10px; max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: rgba(0, 0, 0, .25); font: 12px/1.45 Consolas, "Cascadia Mono", monospace; white-space: pre-wrap; word-break: break-word; }
+.cmd-test.bad { border-color: var(--err, #f87171); }
+.cmd-tester [hidden] { display: none; }
 textarea.json { width: 100%; min-height: 420px; font: 12.5px/1.5 Consolas, "Cascadia Mono", monospace; resize: vertical; }
 code { background: var(--panel-2); padding: 1px 6px; border-radius: 5px; font-size: 12.5px; }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
@@ -457,6 +460,7 @@ nav a[href="#rules"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csv
 nav a[href="#webhooks"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M9%2017H7A5%205%200%200%201%207%207h2'/%3E%3Cpath%20d='M15%207h2a5%205%200%201%201%200%2010h-2'/%3E%3Cline%20x1='8'%20x2='16'%20y1='12'%20y2='12'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M9%2017H7A5%205%200%200%201%207%207h2'/%3E%3Cpath%20d='M15%207h2a5%205%200%201%201%200%2010h-2'/%3E%3Cline%20x1='8'%20x2='16'%20y1='12'%20y2='12'/%3E%3C/svg%3E"); }
 nav a[href="#general"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cline%20x1='21'%20x2='14'%20y1='4'%20y2='4'/%3E%3Cline%20x1='10'%20x2='3'%20y1='4'%20y2='4'/%3E%3Cline%20x1='21'%20x2='12'%20y1='12'%20y2='12'/%3E%3Cline%20x1='8'%20x2='3'%20y1='12'%20y2='12'/%3E%3Cline%20x1='21'%20x2='16'%20y1='20'%20y2='20'/%3E%3Cline%20x1='12'%20x2='3'%20y1='20'%20y2='20'/%3E%3Cline%20x1='14'%20x2='14'%20y1='2'%20y2='6'/%3E%3Cline%20x1='8'%20x2='8'%20y1='10'%20y2='14'/%3E%3Cline%20x1='16'%20x2='16'%20y1='18'%20y2='22'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cline%20x1='21'%20x2='14'%20y1='4'%20y2='4'/%3E%3Cline%20x1='10'%20x2='3'%20y1='4'%20y2='4'/%3E%3Cline%20x1='21'%20x2='12'%20y1='12'%20y2='12'/%3E%3Cline%20x1='8'%20x2='3'%20y1='12'%20y2='12'/%3E%3Cline%20x1='21'%20x2='16'%20y1='20'%20y2='20'/%3E%3Cline%20x1='12'%20x2='3'%20y1='20'%20y2='20'/%3E%3Cline%20x1='14'%20x2='14'%20y1='2'%20y2='6'/%3E%3Cline%20x1='8'%20x2='8'%20y1='10'%20y2='14'/%3E%3Cline%20x1='16'%20x2='16'%20y1='18'%20y2='22'/%3E%3C/svg%3E"); }
 nav a[href="#history"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%2012a9%209%200%201%200%203-6.7L3%208'/%3E%3Cpath%20d='M3%203v5h5'/%3E%3Cpath%20d='M12%207v5l3%202'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%2012a9%209%200%201%200%203-6.7L3%208'/%3E%3Cpath%20d='M3%203v5h5'/%3E%3Cpath%20d='M12%207v5l3%202'/%3E%3C/svg%3E"); }
+nav a[href="#diagnostics"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M22%2012h-4l-3%209L9%203l-3%209H2'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M22%2012h-4l-3%209L9%203l-3%209H2'/%3E%3C/svg%3E"); }
 nav a[href="#advanced"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpolyline%20points='4%2017%2010%2011%204%205'/%3E%3Cline%20x1='12'%20x2='20'%20y1='19'%20y2='19'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpolyline%20points='4%2017%2010%2011%204%205'/%3E%3Cline%20x1='12'%20x2='20'%20y1='19'%20y2='19'/%3E%3C/svg%3E"); }
 
 /* ---------------------------------------------------------------- feel, round 2: clearer selection, calmer chrome */
@@ -1314,6 +1318,15 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
       </div>
     </section>
 
+    <section id="diagnostics">
+      <h2 data-i18n="s.nav.diagnostics">Diagnostics</h2>
+      <p class="lead" data-i18n="s.diag.lead">What this computer sees of the phone right now: how it is connected, which phones answered and with which WebView, and whether the AI hooks are in place. Nothing here leaves this computer.</p>
+      <div class="card">
+        <div class="row" style="justify-content:flex-end;margin-bottom:8px;gap:6px"><button class="btn sm" id="diagRefresh" data-i18n="s.js.refresh">Refresh</button><button class="btn sm" id="diagCopy" data-i18n="s.diag.copy">Copy report</button></div>
+        <div class="tbl-scroll"><table class="items"><tbody id="diagItems"></tbody></table></div>
+      </div>
+    </section>
+
     <section id="advanced">
       <h2 data-i18n="s.nav.advanced">Advanced</h2>
       <p class="lead" data-i18n="s.adv.lead">The raw settings. "Apply JSON" loads your edits into the form; Save writes them to disk.</p>
@@ -1387,6 +1400,35 @@ const h = (tag, attrs = {}, ...kids) => {
   for (const k of kids.flat()) if (k != null) e.append(k.nodeType ? k : document.createTextNode(k));
   return e;
 };
+
+// A Test button for a command being edited: runs it once on this computer, as the widget would, and shows what it
+// prints. A command that reads PB_ARG gets a box for the text the phone would send.
+function commandTester(command, timeout) {
+  const out = h('pre', { class: 'cmd-test', hidden: true });
+  const arg = h('input', { type: 'text', placeholder: 'PB_ARG', maxlength: '500', spellcheck: 'false', style: { maxWidth: '200px' } });
+  const takesArg = () => command().includes('PB_ARG');
+  const run = async (e) => {
+    const button = e.currentTarget, text = command().trim();
+    if (!text) return;
+    if (takesArg() && arg.hidden) { arg.hidden = false; arg.focus(); return; } // first the text, then Test again
+    arg.hidden = !takesArg();
+    button.disabled = true;
+    out.hidden = false;
+    out.className = 'cmd-test';
+    out.textContent = '…';
+    try {
+      const r = await fetch('/api/command/test', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command: text, timeout: Number(timeout()) || null, arg: takesArg() ? arg.value : null }) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const res = await r.json();
+      out.className = 'cmd-test' + (res.ok ? '' : ' bad');
+      out.textContent = (res.output || '—') + `\n\n${Math.round(res.durationMs)} ms`;
+    } catch (err) { out.className = 'cmd-test bad'; out.textContent = String(err.message || err); }
+    button.disabled = false;
+  };
+  arg.hidden = true;
+  return h('div', { class: 'cmd-tester' }, h('div', { class: 'row', style: { gap: '8px', marginTop: '6px' } }, h('button', { class: 'btn sm cmd-test-btn', type: 'button', onclick: run }, t('s.test')), arg), out);
+}
 
 // Interface chrome uses Lucide icons (https://lucide.dev, ISC license) inlined below, so the page
 // works offline and needs no icon font on old WebViews. ISC license text:
@@ -2801,12 +2843,28 @@ function optionField(w, o, onValChange) {
     }
     case 'number':
       return field(h('input', { type: 'number', min: o.min, max: o.max, step: o.step, value: v ?? '', style: { maxWidth: '140px' }, onchange: (e) => set(o.key, e.target.value === '' ? o.default : Number(e.target.value)) }));
-    case 'textarea':
-      return field(h('textarea', { rows: /^command/.test(o.key) ? 3 : 4, style: /^command/.test(o.key) ? { fontFamily: 'Consolas, monospace', fontSize: '12.5px' } : {}, oninput: (e) => set(o.key, e.target.value) }, v ?? ''),
+    case 'textarea': {
+      const isCommand = /^command/.test(o.key) && w.type === 'command';
+      const area = h('textarea', { rows: /^command/.test(o.key) ? 3 : 4, style: /^command/.test(o.key) ? { fontFamily: 'Consolas, monospace', fontSize: '12.5px' } : {}, oninput: (e) => set(o.key, e.target.value) }, v ?? '');
+      return field(area,
         o.key === 'command' ? h('span', { class: 'hint' }, t('s.js.runHint'))
-          : o.key === 'commandUnix' ? h('span', { class: 'hint' }, t('s.js.commandUnixHint')) : null);
-    case 'lines':
-      return field(h('textarea', { rows: 5, oninput: (e) => set(o.key, e.target.value.split('\n').map((x) => x.trim()).filter(Boolean)) }, (Array.isArray(v) ? v : []).join('\n')));
+          : o.key === 'commandUnix' ? h('span', { class: 'hint' }, t('s.js.commandUnixHint')) : null,
+        isCommand ? commandTester(() => area.value, () => w.options?.timeout) : null);
+    }
+    case 'lines': {
+      const area = h('textarea', { rows: 5, oninput: (e) => set(o.key, e.target.value.split('\n').map((x) => x.trim()).filter(Boolean)) }, (Array.isArray(v) ? v : []).join('\n'));
+      if (w.type !== 'palette' || o.key !== 'commands') return field(area);
+      area.style.fontFamily = 'Consolas, monospace';
+      area.style.fontSize = '12.5px';
+      area.spellcheck = false;
+      // Test runs the line the cursor is on (the first one when the box was never clicked)
+      const line = () => {
+        const text = area.value, at = area.selectionStart ?? 0;
+        const row = text.slice(text.lastIndexOf('\n', at - 1) + 1).split('\n')[0];
+        return row.indexOf('=') > 0 ? row.slice(row.indexOf('=') + 1) : '';
+      };
+      return field(area, commandTester(line, () => w.options?.timeout));
+    }
     case 'color':
       return field(h('div', { class: 'row', style: { gap: '8px' } }, h('input', { type: 'color', value: v || '#fbbf24', oninput: (e) => set(o.key, e.target.value) }),
         h('div', { class: 'swatches' }, ...COLORS.map((c) => h('button', { style: { background: c }, onclick: () => { set(o.key, c); renderInspector(); } })))));
@@ -4396,7 +4454,7 @@ async function loadPushed() {
 let histKind = '';
 async function loadHistory() {
   if (location.hash !== '#history') return;
-  const kinds = [['', 's.history.all'], ['command', 's.history.command'], ['kill', 's.history.kill'], ['approval', 's.history.approval'], ['shortcut', 's.history.shortcut']];
+  const kinds = [['', 's.history.all'], ['command', 's.history.command'], ['kill', 's.history.kill'], ['approval', 's.history.approval'], ['shortcut', 's.history.shortcut'], ['terminal', 's.history.terminal']];
   $('histFilter').replaceChildren(...kinds.map(([kind, key]) => h('button', {
     class: 'btn sm' + (histKind === kind ? ' primary' : ''), 'aria-pressed': String(histKind === kind),
     onclick: () => { histKind = kind; loadHistory(); } }, t(key))));
@@ -4410,6 +4468,34 @@ async function loadHistory() {
       h('td', { class: 'val' }, a.what),
       h('td', { style: { whiteSpace: 'nowrap', color: a.ok ? '' : 'var(--err, #f87171)' } }, a.detail)))
       : [h('tr', {}, h('td', { colspan: 4, class: 'hint' }, t('s.history.empty')))]));
+  } catch (_) {}
+}
+
+// Diagnostics: one table of what the agent knows about the link to the phone (GET /api/diagnostics)
+let diagReport = '';
+async function loadDiagnostics() {
+  if (location.hash !== '#diagnostics') return;
+  try {
+    const d = await (await fetch('/api/diagnostics', { cache: 'no-store' })).json();
+    const none = t('s.diag.none');
+    const mark = (on) => (on ? '✓' : '—');
+    const age = (at) => { const s = Math.max(0, Math.round((d.now - at) / 1000)); return s < 90 ? s + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : Math.round(s / 3600) + ' h'; };
+    // [label, value, wrong?]
+    const rows = [
+      ['PhoneBox', `${d.version} · ${d.os} · 127.0.0.1:${d.port}`, false],
+      [t('s.diag.link'), d.link || none, !d.link],
+      ['USB', [`adb ${mark(d.usb.adb)}`, (d.usb.devices || []).join(', ') || none, d.usb.problem, (d.usb.appMissing || []).length ? '⚠ ' + d.usb.appMissing.join(', ') : ''].filter(Boolean).join(' · '), !!d.usb.problem],
+      ['Wi-Fi', d.wifi.on ? [mark(d.wifi.active), ':' + d.wifi.port, (d.wifi.hosts || []).join(', '), d.wifi.problem].filter(Boolean).join(' · ') : '—', !!d.wifi.problem || (d.wifi.on && !d.wifi.active)],
+      ...((d.phones || []).length ? d.phones.map((p, i) => [i ? '' : t('s.diag.phones'),
+        [p.model || '?', p.via, p.engine ? 'WebView ' + p.engine + (p.engine < 105 ? ` (${t('s.diag.oldWebView')})` : '') : p.webView, p.width ? `${p.width}×${p.height}` : '', age(p.lastSeen)].filter(Boolean).join(' · '), false])
+        : [[t('s.diag.phones'), none, true]]),
+      ...(d.webviewProblem ? [['WebView', typeof d.webviewProblem === 'string' ? d.webviewProblem : JSON.stringify(d.webviewProblem), true]] : []),
+      [t('s.diag.hooks'), Object.entries(d.hooks || {}).map(([name, on]) => `${name} ${mark(on)}`).join(' · '), false],
+    ];
+    diagReport = rows.map(([label, value]) => `${label || ' '}\t${value}`).join('\n');
+    $('diagItems').replaceChildren(...rows.map(([label, value, wrong]) => h('tr', {},
+      h('td', { style: { whiteSpace: 'nowrap' } }, label),
+      h('td', { class: 'val', style: { color: wrong ? 'var(--err, #f87171)' : '' } }, h('bdi', {}, value)))));
   } catch (_) {}
 }
 
@@ -5873,6 +5959,12 @@ $('whPush').onclick = whTry(() => postJson('/api/push/demo', { value: Math.round
 $('whRefresh').onclick = whTry(() => postJson('/api/refresh'), 'The panel refreshes');
 $('whReload').onclick = whTry(() => postJson('/api/refresh?reload=1'), 'The panel reloads');
 $('histRefresh').onclick = () => loadHistory();
+$('diagRefresh').onclick = () => loadDiagnostics();
+$('diagCopy').onclick = async (e) => {
+  const b = e.currentTarget, was = b.textContent;
+  try { await navigator.clipboard.writeText(diagReport); b.textContent = '✓'; } catch (_) { b.textContent = '✗'; }
+  setTimeout(() => { b.textContent = was; }, 1200);
+};
 $('histClear').onclick = async () => { if (!confirm(t('s.history.clearAsk'))) return; await fetch('/api/actions/clear', { method: 'POST' }); loadHistory(); };
 $('whClear').onclick = async () => { if (!confirm(t('s.js.deletePushed'))) return; await fetch('/api/push', { method: 'DELETE' }); loadPushed(); };
 setInterval(loadPushed, 4000);
@@ -5925,7 +6017,7 @@ const AREAS = [
 ];
 const LAYOUT_ROWS = ['pages', 'shortcuts', 'rules'];
 // Kept reachable from the index: these are not areas, and their links are what old bookmarks and the tests use.
-const LEGACY_ROWS = ['webhooks', 'history', 'general', 'advanced'];
+const LEGACY_ROWS = ['webhooks', 'history', 'diagnostics', 'general', 'advanced'];
 const INDEX_COLLAPSED_KEY = 'pb-settings-index-collapsed';
 const collapsedIndexGroups = new Set();
 // The closed area that holds the open setting, shown open for this visit only: opening a setting never rewrites what
@@ -6147,6 +6239,7 @@ function route({ keepView = false } = {}) {
   markIndex({ reveal: !keepView });
   if (id === 'webhooks') loadPushed();
   if (id === 'history') loadHistory();
+  if (id === 'diagnostics') loadDiagnostics();
   if (focused && !keepView) window.scrollTo(0, 0);
   fitLeads();
 }

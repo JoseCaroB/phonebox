@@ -1,4 +1,4 @@
-import { $, API, D, LEVEL_COLOR, alarmWake, isWorkBuddyApproval, approvals, lightOf, phoneMediaArt, phoneMediaControl, phoneAudio, phoneMute, phoneVolume, setMediaChoice, swapOn, swapPhone, LOCALE, mediaHtml, METRICS, PANEL_HEADERS, PREVIEW, Q_STYLE, S_ORDER, agentClock, ago, api, bridge, averageColor, buildLayout, buzz, cfg, chime, cfgVersion, chart, whiteChartDash, color, cssVar, currentProcessesSort, emit, fillIcon, fmtClock, clockPeriod, fmtDur, fmtHM, fmtMem, fmtReset, fmtTime, fmtValue, gotoProcesses, gpuMem, gpusOf, h, en, haptic, hasProcessesPage, hist, hour12, icon, keyButton, setKeyFace, labelled, levelOf, media, mediaPosMs, metricText, online, openSheet, paceInfo, pad, prRow, pushView, quotaProviders, quotaWanted, r1, swapGb, registerProcessesSorter, renderStatus, ringSvg, setArtColor, configMark, configReadSince, localWriteStored, setMediaState, setVolDragging, shortDur, shortGpu, store, t, tick, toast, volDragging, wxBlock, wxDeg, wxIcon, emo, rich, tp, tpv, quotaText, providersFor, pages, curPage, gotoPageRef } from '../main.js';
+import { $, soundTone, API, D, LEVEL_COLOR, alarmWake, isWorkBuddyApproval, approvals, lightOf, phoneMediaArt, phoneMediaControl, phoneAudio, phoneMute, phoneVolume, setMediaChoice, swapOn, swapPhone, LOCALE, mediaHtml, METRICS, PANEL_HEADERS, PREVIEW, Q_STYLE, S_ORDER, agentClock, ago, api, bridge, averageColor, buildLayout, buzz, cfg, chime, cfgVersion, chart, whiteChartDash, color, cssVar, currentProcessesSort, emit, fillIcon, fmtClock, clockPeriod, fmtDur, fmtHM, fmtMem, fmtReset, fmtTime, fmtValue, gotoProcesses, gpuMem, gpusOf, h, en, haptic, hasProcessesPage, hist, hour12, icon, keyButton, setKeyFace, labelled, levelOf, media, mediaPosMs, metricText, online, openSheet, paceInfo, pad, prRow, pushView, quotaProviders, quotaWanted, r1, swapGb, registerProcessesSorter, renderStatus, ringSvg, setArtColor, configMark, configReadSince, localWriteStored, setMediaState, setVolDragging, shortDur, shortGpu, store, t, tick, toast, volDragging, wxBlock, wxDeg, wxIcon, emo, rich, tp, tpv, quotaText, providersFor, pages, curPage, gotoPageRef } from '../main.js';
 import { W } from '../registry.js';
 import { weekStartDay } from './time.js';
 import { invalidateDeckState } from './controls.js';
@@ -816,6 +816,53 @@ W.sessions = {
       const message = (m, full) => h('div', 'conv-msg ' + m.role,
         h('span', 'conv-who', m.role === 'user' ? tp('You') : 'Claude'),
         h('div', full ? 'conv-text' : 'conv-text clamp', full ? m.text : clip(m.text, 500)));
+      // --- the chat view: messages and steps in the order they happened, as the agent sends them in `items` ---
+      const open = new Set(); // long messages the reader opened, by their time and side
+      // a message's text with its code kept apart: ``` blocks, `inline code` and **bold**, built as nodes (never innerHTML)
+      const rich = (text) => {
+        const out = [];
+        text.split(/```[^\n]*\n?/).forEach((part, i) => {
+          if (!part) return;
+          if (i % 2) { out.push(h('pre', 'chat-code', part.replace(/\n$/, ''))); return; }
+          part = part.replace(/^\n+|\n+$/g, ''); // the blank lines around a code block are its margin already
+          if (!part) return;
+          const p = h('div', 'chat-p');
+          part.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/).forEach((bit) => {
+            if (!bit) return;
+            if (bit.length > 2 && bit[0] === '`' && bit[bit.length - 1] === '`') p.append(h('code', null, bit.slice(1, -1)));
+            else if (bit.length > 4 && bit.startsWith('**') && bit.endsWith('**')) p.append(h('b', null, bit.slice(2, -2)));
+            else p.append(bit);
+          });
+          out.push(p);
+        });
+        return out;
+      };
+      const clock = (at) => at ? new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+      const bubble = (m) => {
+        const key = m.kind + ':' + m.at + ':' + m.text.length;
+        const long = m.text.length > 700 || m.text.split('\n').length > 14;
+        const body = h('div', 'chat-t' + (long && !open.has(key) ? ' clamp' : ''), rich(m.text));
+        const b = h('div', 'chat-b', body);
+        if (long) {
+          const more = h('button', 'chat-more', open.has(key) ? tp('Show less') : tp('Show more'));
+          more.type = 'button';
+          more.addEventListener('click', () => { haptic(); if (open.has(key)) open.delete(key); else open.add(key); render(); });
+          b.append(more);
+        }
+        return h('div', 'chat-row ' + m.kind, h('div', 'chat-who', h('span', null, m.kind === 'user' ? tp('You') : 'Claude'), h('span', 'chat-at', clock(m.at))), b);
+      };
+      const chat = (items) => {
+        const rows = [];
+        let group = null;
+        for (const it of items) {
+          if (it.kind !== 'step') { group = null; if (it.text) rows.push(bubble(it)); continue; }
+          if (!group) { group = h('div', 'chat-steps'); rows.push(group); }
+          const age = h('span', 'cs-a', it.running ? stepAge(it) : '');
+          if (it.running) labels.push([age, it]);
+          group.append(h('span', 'chat-step' + (it.running ? ' on' : ''), h('b', null, toolName(it.tool)), it.detail ? ' ' + it.detail : '', it.running ? ' · ' : '', age));
+        }
+        return h('div', 'conv-list conv-chat', rows);
+      };
       const render = () => {
         const prevList = box.querySelector('.conv-list');
         // a list read to its end follows the chat as new messages come in; one scrolled back stays where it is (#460)
@@ -828,6 +875,13 @@ W.sessions = {
         }
         const messages = data.messages || [], steps = data.steps || [];
         const kids = [];
+        if (Array.isArray(data.items) && data.items.length) {
+          box.replaceChildren(chat(data.items));
+          const view = box.querySelector('.conv-list');
+          view.scrollTop = top ?? view.scrollHeight; // starts at the newest message and keeps up with it
+          return;
+        }
+        // an agent that sends no ordered list (older than this app): the steps, then the messages
         if (steps.length) {
           kids.push(h('div', 'conv-h', tp('Recent steps')));
           for (const st of [...steps].reverse().slice(0, 6)) {
@@ -2014,73 +2068,332 @@ W.label = {
   },
 };
 
+// The whole output of one command on the full screen, where it scrolls both ways: live while the command runs, with
+// a button that stops it. Shared by the command widget and the Command palette.
+function commandView({ title, onRun, onStop, onClose }) {
+  const out = h('pre', 'cmdf-o', '');
+  const run = h('button', 'ps-btn', t('w.cmdRun')), stop = h('button', 'ps-btn cmdf-stop', t('w.cmdStop')), close = h('button', 'ps-btn', t('panel.close'));
+  run.type = stop.type = close.type = 'button';
+  const view = h('div', 'cmd-full', h('div', 'cmdf-h', h('b', null, title), run, stop, close), out);
+  let follow = true; // a live output stays at its end until the reader scrolls up
+  out.addEventListener('scroll', () => { follow = out.scrollHeight - out.scrollTop - out.clientHeight < 24; });
+  run.addEventListener('click', () => { haptic(); onRun(); });
+  stop.addEventListener('click', () => { haptic(); onStop(); });
+  const shut = () => { view.remove(); onClose(); };
+  close.addEventListener('click', () => { haptic(); shut(); });
+  document.body.append(view);
+  return {
+    draw(res, idle) {
+      const running = !!res?.running;
+      const text = res?.output ?? '';
+      out.textContent = text || (running ? t('w.running') : idle);
+      view.classList.toggle('bad', !running && res?.ok === false);
+      view.classList.toggle('running', running);
+      run.hidden = running;
+      stop.hidden = !running;
+      if (running && follow) out.scrollTop = out.scrollHeight;
+    },
+    close: () => view.remove(),
+  };
+}
+
+// Says that a command this phone started is over, when it took long enough for the eyes to be elsewhere.
+const LONG_COMMAND_MS = 4000;
+function commandOver(title, res) {
+  if (!res || res.durationMs < LONG_COMMAND_MS) return;
+  haptic();
+  toast(res.ok === false ? t('sess.failed') : t('w.klipper.finished'), res.ok === false ? 'err' : 'ok', title, 4);
+  if (cfg.display?.finishSound) chime(cfg.display.finishSoundVolume ?? 70, soundTone('finish'));
+}
+const runClock = (res) => `${t('w.running')} ${Math.round((res.durationMs || 0) / 1000)} s`;
+
 W.command = {
   needs: ['tick'],
   create(box, { o, page, w }) {
     const out = h('div', 'cmd-o', '…'), foot = h('div', 'cmd-f', '');
-    // the whole output on the full screen, where it scrolls both ways: a small widget shows only its first lines
     const expand = h('button', 'cmd-x', '⤢');
     expand.type = 'button';
     expand.setAttribute('aria-label', t('w.cmdExpand'));
-    box.append(h('div', 'w-title', o.title || en('Command')), expand, out, foot);
-    let full = null, fullOut = null;
-    const closeFull = () => { if (full) { full.remove(); full = null; fullOut = null; } };
-    const openFull = () => {
-      closeFull();
-      fullOut = h('pre', 'cmdf-o', '');
-      const run = h('button', 'ps-btn', t('w.cmdRun')), close = h('button', 'ps-btn', t('panel.close'));
-      run.type = close.type = 'button';
-      run.addEventListener('click', () => { haptic(); last = Date.now(); fullOut.textContent = t('w.running'); load(true).then(() => setTimeout(() => load(false), 1500)); });
-      close.addEventListener('click', () => { haptic(); closeFull(); });
-      full = h('div', 'cmd-full', h('div', 'cmdf-h', h('b', null, o.title || en('Command')), run, close), fullOut);
-      document.body.append(full);
-      draw();
-    };
-    expand.addEventListener('click', (e) => { e.stopPropagation(); haptic(); openFull(); });
+    const title = o.title || en('Command');
+    box.append(h('div', 'w-title', title), expand, out, foot);
+    const base = `/widget/${encodeURIComponent(page.id)}/${encodeURIComponent(w.id)}`;
     // manual: the command runs only on a tap, never by itself (one that changes something on the computer);
     // confirm: the first tap arms the widget and a second one within a few seconds runs it
     const manual = o.manual === true, confirm = o.confirm === true;
     box.classList.toggle('manual', manual);
-    let last = 0, busy = false, res = null, armed = false, armTimer = 0;
+    let last = 0, busy = false, res = null, armed = false, armTimer = 0, view = null;
+    let mine = false; // a run this phone started and has not seen the end of
     const idleText = () => manual ? t('w.tapToRun') : t('w.noOutput');
     const draw = () => {
       box.classList.toggle('armed', armed);
+      box.classList.toggle('running', !!res?.running);
+      if (view) view.draw(res, idleText());
       if (armed) { out.textContent = t('w.tapAgain'); out.classList.add('big'); return; }
       const text = res?.output ?? '';
       out.textContent = text || (res?.running ? t('w.running') : res ? idleText() : '…');
       const short = text.length <= 14 && !text.includes('\n');
       out.classList.toggle('big', short);
-      if (fullOut) fullOut.textContent = text || (res?.running ? t('w.running') : idleText());
-      if (full) full.classList.toggle('bad', res?.ok === false);
+      if (res?.running && !short) out.scrollTop = out.scrollHeight; // a live output is read at its end
     };
     const disarm = () => { clearTimeout(armTimer); armed = false; draw(); };
     const load = async (force) => {
       if (busy) return;
       busy = true;
       try {
-        res = await api(`/widget/${encodeURIComponent(page.id)}/${encodeURIComponent(w.id)}${force ? '?force=true' : ''}`, 'GET', 4000);
+        res = await api(base + (force ? '?force=true' : ''), 'GET', 4000);
+        if (mine && !res.running) { mine = false; commandOver(title, res); }
         draw();
-        box.classList.toggle('bad', res.ok === false);
+        box.classList.toggle('bad', !res.running && res.ok === false);
       } catch (_) { if (!res) out.textContent = online ? t('w.unavailable') : '—'; }
       busy = false;
     };
+    const start = () => {
+      last = Date.now();
+      if (view) view.draw({ running: true, output: '' }, '');
+      load(true).then(() => { mine = !!res?.running; setTimeout(() => load(false), 1000); });
+    };
+    const stop = () => api(base + '/cancel', 'POST', 4000).catch(() => {}).then(() => load(false));
+    expand.addEventListener('click', (e) => {
+      e.stopPropagation();
+      haptic();
+      if (view) view.close();
+      view = commandView({ title, onRun: start, onStop: stop, onClose: () => { view = null; } });
+      draw();
+    });
     // a tap runs it; a drag over a long output scrolls it and is not a tap
     box.addEventListener('click', () => {
       haptic();
+      if (res?.running) return; // it is already running: the full view has its Stop
       if (confirm && !armed) { armed = true; draw(); clearTimeout(armTimer); armTimer = setTimeout(disarm, 4000); return; }
       if (armed) disarm();
-      last = Date.now();
-      load(true).then(() => setTimeout(() => load(false), 1500));
+      start();
     });
     return {
       update() {
-        if (res?.at) foot.textContent = (res.running ? 'refreshing · ' : '') + ago(res.at) + (res.durationMs ? ` · ${Math.round(res.durationMs)} ms` : '');
+        if (res?.running) foot.textContent = runClock(res);
+        else if (res?.at) foot.textContent = ago(res.at) + (res.durationMs ? ` · ${res.durationMs < 10000 ? Math.round(res.durationMs) + ' ms' : Math.round(res.durationMs / 1000) + ' s'}` : '');
         else if (manual && res) foot.textContent = '';
-        if (!online || Date.now() - last < (res?.running || (!res?.at && !manual) ? 2000 : 5000)) return;
+        // a running command is asked every second, so its output arrives as it is printed
+        if (!online || Date.now() - last < (res?.running ? 900 : !res?.at && !manual ? 2000 : 5000)) return;
         last = Date.now();
         load(false);
       },
-      destroy() { clearTimeout(armTimer); closeFull(); },
+      destroy() { clearTimeout(armTimer); if (view) view.close(); },
+    };
+  },
+};
+
+// A list of the user's own commands. Only their names are here: a tap asks the computer to run entry N, and an entry
+// whose command takes a text asks for it first. The output opens on the full screen, live, with Stop.
+W.palette = {
+  needs: ['tick'],
+  create(box, { o, page, w }) {
+    const items = Array.isArray(o.items) ? o.items : [];
+    const confirm = o.confirm === true;
+    const base = `/widget/${encodeURIComponent(page.id)}/${encodeURIComponent(w.id)}`;
+    const list = h('div', 'pal-list');
+    const input = h('input', 'pal-in'), send = h('button', 'ps-btn', t('w.cmdRun')), back = h('button', 'ps-btn', t('panel.close'));
+    input.type = 'text';
+    input.maxLength = 500;
+    input.autocapitalize = 'off';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    send.type = back.type = 'button';
+    const ask = h('div', 'pal-ask', h('div', 'pal-q'), input, h('div', 'pal-row', back, send));
+    ask.hidden = true;
+    if (o.title) box.append(h('div', 'w-title', o.title));
+    box.append(list, ask);
+    if (!items.length) list.append(h('div', 'w-sub', t('w.noOutput')));
+    let view = null, cur = -1, res = null, busy = false, last = 0, mine = false, armed = -1, armTimer = 0;
+    const buttons = items.map((it, i) => {
+      const b = h('button', 'pal-b', h('span', 'pal-l', String(it.label ?? '')), it.arg ? h('span', 'pal-a', '…') : '');
+      b.type = 'button';
+      b.addEventListener('click', (e) => { e.stopPropagation(); haptic(); tap(i); });
+      list.append(b);
+      return b;
+    });
+    const mark = () => buttons.forEach((b, i) => { b.classList.toggle('armed', i === armed); b.classList.toggle('running', i === cur && !!res?.running); b.classList.toggle('bad', i === cur && !!res && !res.running && res.ok === false); });
+    const disarm = () => { clearTimeout(armTimer); armed = -1; mark(); };
+    const draw = () => { mark(); if (view) view.draw(res, t('w.noOutput')); };
+    const load = async () => {
+      if (busy || cur < 0) return;
+      busy = true;
+      const of = cur;
+      try {
+        const got = await api(`${base}?item=${of}`, 'GET', 4000);
+        if (of === cur) {
+          res = got;
+          if (mine && !res.running) { mine = false; commandOver(String(items[of].label ?? ''), res); }
+          draw();
+        }
+      } catch (_) { /* the next tick asks again */ }
+      busy = false;
+    };
+    const open = (i) => {
+      if (view) view.close();
+      view = commandView({
+        title: String(items[i].label ?? ''),
+        onRun: () => tap(i, true),
+        onStop: () => api(`${base}/cancel?item=${i}`, 'POST', 4000).catch(() => {}).then(load),
+        onClose: () => { view = null; },
+      });
+      draw();
+    };
+    const run = async (i, arg) => {
+      cur = i;
+      res = { running: true, output: '' };
+      last = Date.now();
+      open(i);
+      try {
+        res = await api(`${base}/run?item=${i}${arg != null ? '&arg=' + encodeURIComponent(arg) : ''}`, 'POST', 4000);
+        mine = !!res.running;
+      } catch (_) { res = { running: false, ok: false, output: online ? t('w.unavailable') : '—' }; }
+      draw();
+    };
+    let asking = -1;
+    const closeAsk = () => { asking = -1; ask.hidden = true; list.hidden = false; input.blur(); };
+    function tap(i, again) {
+      if (i === cur && res?.running) { open(i); return; } // it is running: show it, do not start it twice
+      if (confirm && !again && armed !== i) { armed = i; mark(); clearTimeout(armTimer); armTimer = setTimeout(disarm, 4000); return; }
+      if (armed >= 0) disarm();
+      if (items[i].arg) {
+        if (view) { view.close(); view = null; }
+        asking = i;
+        ask.firstChild.textContent = String(items[i].label ?? '');
+        list.hidden = true;
+        ask.hidden = false;
+        input.value = '';
+        input.focus();
+        return;
+      }
+      run(i, null);
+    }
+    const submit = () => { const i = asking, text = input.value; if (i < 0) return; closeAsk(); run(i, text); };
+    send.addEventListener('click', (e) => { e.stopPropagation(); haptic(); submit(); });
+    back.addEventListener('click', (e) => { e.stopPropagation(); haptic(); closeAsk(); });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+    ask.addEventListener('click', (e) => e.stopPropagation());
+    return {
+      update() {
+        // only an entry that is running, or one whose output is on the screen, is asked about
+        if (!online || cur < 0 || !(res?.running || view) || Date.now() - last < (res?.running ? 900 : 5000)) return;
+        last = Date.now();
+        load();
+      },
+      destroy() { clearTimeout(armTimer); if (view) view.close(); },
+    };
+  },
+};
+
+// A shell on the computer. Nothing is typed into it before the PIN set in Settings was entered here, and the PIN is
+// asked for again whenever the session ended (Lock, idle, or the agent restarted). The token lives in this widget only.
+W.terminal = {
+  needs: ['tick'],
+  create(box, { o, page, w }) {
+    const title = o.title || en('Terminal');
+    const state = h('div', 'term-s', o.ready ? t('w.tapToOpen') : t('w.termOff'));
+    box.append(h('div', 'w-title', title), h('div', 'term-i', '>_'), state);
+    const base = `/widget/${encodeURIComponent(page.id)}/${encodeURIComponent(w.id)}/term`;
+    let token = null, view = null, next = 0, busy = false, last = 0, lockedUntil = 0;
+    const closeView = () => { if (view) { view.el.remove(); view = null; } };
+    const lost = () => { token = null; next = 0; if (view) showPin(''); };
+    const poll = async () => {
+      if (busy || !token || !view) return;
+      busy = true;
+      try {
+        const r = await api(`${base}/out?token=${token}&since=${next}`, 'GET', 4000);
+        if (view && view.out && r.text) {
+          const atEnd = view.out.scrollHeight - view.out.scrollTop - view.out.clientHeight < 24;
+          view.out.textContent = (view.out.textContent + r.text).slice(-60000);
+          if (atEnd) view.out.scrollTop = view.out.scrollHeight;
+        }
+        next = r.next;
+      } catch (e) { if (e.status === 410) lost(); }
+      busy = false;
+    };
+    const post = (op, extra = '') => api(`${base}/${op}?token=${token}${extra}`, 'POST', 4000).catch((e) => { if (e.status === 410) lost(); });
+    function showPin(note) {
+      const pin = h('input', 'pal-in term-pin'), go = h('button', 'ps-btn', t('w.termUnlock')), msg = h('div', 'term-msg', note);
+      pin.type = 'password';
+      pin.inputMode = 'numeric';
+      pin.maxLength = 12;
+      pin.autocomplete = 'off';
+      pin.placeholder = 'PIN';
+      go.type = 'button';
+      const unlock = async () => {
+        if (Date.now() < lockedUntil) { msg.textContent = t('w.termLocked', { n: Math.ceil((lockedUntil - Date.now()) / 60000) }); return; }
+        go.disabled = true;
+        try {
+          const r = await api(`${base}/open?pin=${encodeURIComponent(pin.value)}`, 'POST', 4000);
+          if (r.token) { token = r.token; next = 0; showShell(); return; }
+          if (r.error === 'locked') { lockedUntil = Date.now() + r.locked * 1000; msg.textContent = t('w.termLocked', { n: Math.ceil(r.locked / 60) }); }
+          else msg.textContent = r.error === 'off' ? t('w.termOff') : t('w.termWrong');
+          pin.value = '';
+        } catch (_) { msg.textContent = online ? t('w.unavailable') : '—'; }
+        go.disabled = false;
+      };
+      go.addEventListener('click', () => { haptic(); unlock(); });
+      pin.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); unlock(); } });
+      view.out = null;
+      view.body.replaceChildren(h('div', 'term-lock', pin, go, msg));
+      view.stop.hidden = view.lock.hidden = true;
+      pin.focus();
+    }
+    function showShell() {
+      const out = h('pre', 'cmdf-o', ''), line = h('input', 'pal-in term-line'), send = h('button', 'ps-btn', t('panel.answerSend'));
+      line.type = 'text';
+      line.maxLength = 2000;
+      line.autocapitalize = 'off';
+      line.autocomplete = 'off';
+      line.spellcheck = false;
+      line.setAttribute('autocorrect', 'off');
+      send.type = 'button';
+      const past = [];
+      let at = 0;
+      const submit = async () => {
+        const text = line.value;
+        if (text.trim()) { past.push(text); if (past.length > 50) past.shift(); }
+        at = past.length;
+        line.value = '';
+        await post('exec', '&line=' + encodeURIComponent(text));
+        poll();
+      };
+      send.addEventListener('click', () => { haptic(); submit(); line.focus(); });
+      line.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); submit(); }
+        else if (e.key === 'ArrowUp' && at > 0) { e.preventDefault(); line.value = past[--at]; }
+        else if (e.key === 'ArrowDown' && at < past.length) { e.preventDefault(); line.value = past[++at] ?? ''; }
+      });
+      view.out = out;
+      view.body.replaceChildren(out, h('div', 'term-row', h('span', 'term-p', '>'), line, send));
+      view.stop.hidden = view.lock.hidden = false;
+      line.focus();
+      poll();
+    }
+    const open = () => {
+      closeView();
+      const stop = h('button', 'ps-btn cmdf-stop', t('w.cmdStop')), lock = h('button', 'ps-btn', t('w.termLock')), close = h('button', 'ps-btn', t('panel.close'));
+      stop.type = lock.type = close.type = 'button';
+      const body = h('div', 'term-body');
+      const el = h('div', 'cmd-full term-full', h('div', 'cmdf-h', h('b', null, title), stop, lock, close), body);
+      view = { el, body, stop, lock, out: null };
+      stop.addEventListener('click', () => { haptic(); post('stop').then(poll); });
+      lock.addEventListener('click', () => { haptic(); post('close'); lost(); });
+      close.addEventListener('click', () => { haptic(); closeView(); });
+      document.body.append(el);
+      if (token) { next = 0; showShell(); } else showPin('');
+    };
+    box.addEventListener('click', () => { haptic(); if (o.ready) open(); });
+    return {
+      update() {
+        state.textContent = !o.ready ? t('w.termOff') : token ? '●' : t('w.tapToOpen');
+        box.classList.toggle('open', !!token);
+        if (!online || !token || !view || Date.now() - last < 700) return;
+        last = Date.now();
+        poll();
+      },
+      // leaving the page locks it: a session is not left open behind a panel that shows something else
+      destroy() { if (token) post('close'); token = null; closeView(); },
     };
   },
 };

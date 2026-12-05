@@ -152,8 +152,30 @@
       askFirst: a.askFirst !== false, stateKey: a.stateKey || null, range: a.range ? mqttRange(a.range) : null }));
     return shown.length ? shown : null;
   }
+  // A Command palette's entries, as the agent reads them: "Name = command", and one that reads PB_ARG takes a text.
+  const paletteItems = (w) => (Array.isArray(w.options?.commands) ? w.options.commands : []).map((line) => String(line)).filter((line) => line.indexOf('=') > 0)
+    .map((line) => ({ label: line.slice(0, line.indexOf('=')).trim(), command: line.slice(line.indexOf('=') + 1).trim() }))
+    .filter((e) => e.label && e.command).map((e) => ({ ...e, arg: e.command.includes('PB_ARG') }));
+  // The demo runs no commands: a palette entry "runs" for a few seconds and prints made-up lines, so the live output
+  // and Stop have something to show.
+  const demoRuns = {};
+  const demoTerms = {};
+  const DEMO_RUN_MS = 6000;
+  function demoRun(key) {
+    const r = demoRuns[key];
+    if (!r) return { output: '', at: 0, ok: true, running: false, durationMs: 0 };
+    const end = r.stopped ?? r.start + DEMO_RUN_MS;
+    const ms = Math.min(Date.now(), end) - r.start;
+    const lines = [`> made-up output: the demo runs no commands${r.arg ? ' (' + r.arg + ')' : ''}`];
+    for (let i = 1; i <= Math.floor(ms / 500); i++) lines.push(`step ${i} of ${DEMO_RUN_MS / 500}`);
+    const running = Date.now() < end;
+    if (!running) lines.push(r.stopped ? '— stopped' : 'done');
+    return { output: lines.join('\n'), at: running ? 0 : end, ok: !r.stopped, running, durationMs: ms };
+  }
   function publicConfig(c) {
-    const options = (w) => w.type === 'command' ? Object.fromEntries(Object.entries(w.options || {}).filter(([k]) => ['title', 'interval', 'manual', 'confirm'].includes(k))) : w.options ?? null;
+    const options = (w) => w.type === 'command' ? Object.fromEntries(Object.entries(w.options || {}).filter(([k]) => ['title', 'interval', 'manual', 'confirm'].includes(k)))
+      : w.type === 'terminal' ? { title: w.options?.title, ready: /^\d{4,12}$/.test(w.options?.pin || '') }
+      : w.type === 'palette' ? { title: w.options?.title, confirm: w.options?.confirm, items: paletteItems(w).map((e) => ({ label: e.label, arg: e.arg })) } : w.options ?? null;
     return {
       weather: c.weather, codexBar: c.codexBar, night: c.night, display: c.display,
       // homePage: the agent sends a device's own home page (Settings › Phones); the demo has no devices, so a config
@@ -880,6 +902,16 @@
     if (path === '/api/work/conversation') {
       const n = Date.now();
       return json({ enabled: true,
+        // the same chat in the order it happened, for the chat view
+        items: [
+          { kind: 'user', text: 'Add a retry to the upload helper', at: n - 9 * 60e3 },
+          { kind: 'step', tool: 'Read', detail: 'upload.js', at: n - 8 * 60e3, running: false },
+          { kind: 'step', tool: 'Edit', detail: 'upload.js', at: n - 7 * 60e3, running: false },
+          { kind: 'assistant', text: 'I added three retries with a short pause between them and a test for the failing case.\n\n```js\nawait retry(upload, { times: 3 });\n```\nRun `npm test` to see it.', at: n - 7 * 60e3 },
+          { kind: 'user', text: 'Does it also cover timeouts?', at: n - 2 * 60e3 },
+          { kind: 'assistant', text: 'Yes, a timeout counts as a **failed attempt** and is retried the same way.', at: n - 60e3 },
+          { kind: 'step', tool: 'Bash', detail: 'npm', at: n - 20e3, running: true },
+        ],
         messages: [
           { role: 'user', text: 'Add a retry to the upload helper', at: n - 9 * 60e3 },
           { role: 'assistant', text: 'I added three retries with a short pause between them and a test for the failing case.', at: n - 7 * 60e3 },
@@ -1279,6 +1311,36 @@
     if (path === '/api/work') return json(work());
     if (path === '/api/procs') return json(procs());
     if (path === '/api/procs/detail') return json(procDetail(q.get('name')));
+    // The Terminal widget: the demo's PIN is the one in its config; it runs nothing and answers every line the same way.
+    if (path.startsWith('/api/widget/') && path.includes('/term/')) {
+      const [, , , pageId, widgetId, , op] = path.split('/');
+      const key = pageId + '/' + widgetId;
+      const term = (demoTerms[key] ||= { token: null, text: '', fails: 0 });
+      if (op === 'open') {
+        const pin = (await config()).pages?.find((p) => p.id === pageId)?.widgets?.find((x) => x.id === widgetId)?.options?.pin;
+        if (!/^\d{4,12}$/.test(pin || '')) return json({ token: null, error: 'off', locked: 0 });
+        if (term.fails >= 5) return json({ token: null, error: 'locked', locked: 600 });
+        if (q.get('pin') !== pin) { term.fails++; return json({ token: null, error: term.fails >= 5 ? 'locked' : 'pin', locked: term.fails >= 5 ? 600 : 0 }); }
+        Object.assign(term, { token: 'demo' + Date.now(), text: '', fails: 0 });
+        return json({ token: term.token, error: null, locked: 0 });
+      }
+      if (!term.token || q.get('token') !== term.token) return new Response('', { status: 410 });
+      if (op === 'exec') term.text += `> ${q.get('line') || ''}\n(the demo runs no commands)\n`;
+      if (op === 'stop') term.text += '— stopped\n';
+      if (op === 'close') term.token = null;
+      if (op === 'out') { const since = Number(q.get('since')) || 0; return json({ text: term.text.slice(since), next: term.text.length, alive: true }); }
+      return json({ ok: true });
+    }
+    if (path.startsWith('/api/widget/') && (q.get('item') != null || path.endsWith('/cancel'))) {
+      const key = path.replace(/\/(run|cancel)$/, '') + '#' + (q.get('item') ?? '');
+      if (path.endsWith('/run') && method === 'POST' && !demoRun(key).running) demoRuns[key] = { start: Date.now(), arg: q.get('arg') || '' };
+      if (path.endsWith('/cancel') && method === 'POST') {
+        const going = demoRun(key).running;
+        if (going) demoRuns[key].stopped = Date.now();
+        return json({ ok: going });
+      }
+      return json(demoRun(key));
+    }
     if (path.startsWith('/api/widget/')) return json({ output: String(3 + Math.floor(Math.random() * 3)), at: now() - 8000, ok: true, running: false, durationMs: 412 });
     if (path === '/api/approvals' && method === 'GET') return json({ items: approvals.filter((a) => a.expiresAt > now()), now: Date.now() });
     if (path.startsWith('/api/approvals/') && method === 'POST') {
@@ -1289,6 +1351,11 @@
       return json({ ok: true });
     }
     // Settings › Action history: made-up entries, newest first
+    if (path === '/api/diagnostics') return json({ version: '0.0.0-demo', os: 'windows', port: 8765, now: now(), link: 'usb',
+      usb: { adb: true, devices: ['R58M000DEMO'], appMissing: [], problem: null }, wifi: { on: true, active: true, port: 8766, problem: null, hosts: ['192.168.1.20'] },
+      phones: [{ model: 'SM-G610M', via: 'usb', webView: null, engine: 101, lastSeen: now() - 2000, width: 640, height: 360 }], webviewProblem: null,
+      hooks: { 'Claude Code': true, Codex: false, WorkBuddy: false } });
+    if (path === '/api/command/test' && method === 'POST') return json({ output: '> made-up output: the demo runs no commands', at: now(), ok: true, running: false, durationMs: 120 });
     if (path === '/api/actions' && method === 'GET') return json({ max: 300, items: demoActions.map((a) => ({ ...a, at: now() - a.ago * 1000 })) });
     if (path === '/api/actions/clear' && method === 'POST') { demoActions.length = 0; return json({ ok: true }); }
     if (path === '/api/push' && method === 'GET') return json({ version: pushVersion, items: livePush() });

@@ -88,7 +88,60 @@ Tres opciones nuevas en el widget *Command*:
 
 La salida larga ahora se desplaza con el dedo y el máximo sube de 4000 a 8000 caracteres.
 
-## 7. Teléfonos con WebView antiguo (Galaxy J7 Prime, WebView 101)
+Mientras un comando corre, el teléfono muestra lo que va imprimiendo (el final de la salida, cada segundo) y la vista a
+pantalla completa (⤢) tiene **Detener**, que mata el proceso y conserva lo impreso hasta ahí. Si un comando lanzado con
+un toque tarda más de 4 segundos, al terminar avisa con una notificación breve (y el sonido de "terminado", si lo tienes
+activado en Pantalla).
+
+En el editor del widget hay un botón **Probar** junto al comando: lo ejecuta una vez en el ordenador y muestra la
+salida sin tener que guardar ni mirar el teléfono. Solo existe en el puerto local; el teléfono no puede usarlo.
+
+### Paleta de comandos
+
+Widget nuevo (*Command palette*): una lista de comandos tuyos, uno por línea, con la forma `Nombre = comando`. El
+teléfono recibe solo los nombres y pide "ejecuta la entrada N"; los comandos no salen del ordenador. Ninguna entrada se
+ejecuta sola.
+
+Si el comando usa `$env:PB_ARG` (PowerShell) o `$PB_ARG` (bash/zsh), el teléfono pide antes un texto. Ese texto llega
+al comando **solo como valor de esa variable de entorno**, nunca pegado en la línea de comandos, así que unas comillas
+o un `;` escritos en el teléfono son texto y nada más. Máximo 500 caracteres, sin saltos de línea. Ejemplo:
+
+```
+Ping = ping -n 2 $env:PB_ARG
+Reiniciar spooler = Restart-Service spooler
+Logs = Get-Content C:\logs\app.log -Tail 40
+```
+
+Ojo: lo que el comando haga con la variable es cosa suya. `Invoke-Expression $env:PB_ARG` convertiría el texto en
+código; no lo uses salvo que eso sea justo lo que quieres.
+
+### Terminal (apagada por defecto)
+
+Widget nuevo (*Terminal*): una consola del ordenador (PowerShell en Windows, bash o zsh en Linux y macOS) en la que
+escribes líneas desde el teléfono; conserva carpeta y variables entre líneas. Es lo único de PhoneBox que ejecuta lo que
+el teléfono escribe en vez de lo que hay guardado en Ajustes, así que:
+
+- No hace nada hasta que le pones un **PIN de 4 a 12 dígitos** en las opciones del widget. El PIN no se envía al
+  teléfono: este solo sabe si hay uno.
+- El teléfono pide el PIN cada vez que abre sesión. **Cinco PIN incorrectos la bloquean 10 minutos**, también para el
+  correcto.
+- La sesión se cierra sola tras N minutos sin escribir (5 por defecto), al pulsar **Bloquear**, al salir de la página o
+  al reiniciar el agente. Solo hay una sesión por widget: abrir otra cierra la anterior.
+- Cada línea escrita, cada apertura y cada PIN incorrecto quedan en *Historial de acciones*.
+- **Detener** mata la consola con lo que esté ejecutando; la siguiente línea arranca una nueva en tu carpeta de usuario.
+
+No es un emulador de terminal: los programas que piden teclado interactivo (editores, `ssh` con contraseña, menús) no
+funcionan. Por Wi-Fi viaja cifrada como el resto del panel; aun así, un PIN de 4 dígitos protege de un vistazo o de un
+toque ajeno, no de alguien con el teléfono emparejado y tiempo. Si no la usas, deja el PIN vacío o quita el widget.
+
+## 7. Diagnóstico
+
+*Ajustes › Diagnóstico* reúne en una tabla lo que el agente ve del enlace con el teléfono: versión y puerto, por dónde
+está conectado, dispositivos por USB y problemas detectados, Wi-Fi (puerto y direcciones), los teléfonos que han
+respondido con su modelo, versión de WebView y tamaño de pantalla, y qué hooks de IA están instalados. **Copiar informe**
+lo deja en el portapapeles como texto. Solo se sirve en el puerto local.
+
+## 8. Teléfonos con WebView antiguo (Galaxy J7 Prime, WebView 101)
 
 El panel usa CSS que Chromium 101 no tiene. Ahora `cq-units.js` aplica también las reglas `@container` (los widgets
 pequeños ocultan lo que no cabe), `compat.js` aporta el atributo `inert` (las tarjetas ocultas de un Smart Stack ya no

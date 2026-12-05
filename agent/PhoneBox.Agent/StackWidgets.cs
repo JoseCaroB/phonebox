@@ -14,7 +14,7 @@ internal static class StackWidgets
             if (raw.ValueKind != JsonValueKind.Array) return [];
             return raw.EnumerateArray().Take(12).Where(x => x.ValueKind == JsonValueKind.Object
                 && x.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String
-                && type.GetString() is not ("stack" or "command") && Catalog.IsWidget(type.GetString()!))
+                && type.GetString() is not ("stack" or "command" or "palette" or "terminal") && Catalog.IsWidget(type.GetString()!))
                 .Select((x, index) => new Child(x.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String
                     ? id.GetString()! : "card-" + index, x.GetProperty("type").GetString()!,
                     (!x.TryGetProperty("enabled", out var on) || on.ValueKind != JsonValueKind.False)
@@ -29,6 +29,20 @@ internal static class StackWidgets
     public static Dictionary<string, JsonElement>? PublicOptions(WidgetConfig w)
     {
         if (w.Type == "command") return w.Options?.Where(o => o.Key is "title" or "interval" or "manual" or "confirm").ToDictionary();
+        // a palette's commands stay here: the phone gets each entry's name and whether it asks for a text
+        if (w.Type == "palette")
+        {
+            var shown = w.Options?.Where(o => o.Key is "title" or "confirm").ToDictionary() ?? [];
+            shown["items"] = JsonSerializer.SerializeToElement(CommandRunner.Palette(w).Select(e => new { label = e.Label, arg = e.TakesArg }));
+            return shown;
+        }
+        // a terminal's PIN stays here: the phone learns only whether one is set
+        if (w.Type == "terminal")
+        {
+            var shown = w.Options?.Where(o => o.Key is "title").ToDictionary() ?? [];
+            shown["ready"] = JsonSerializer.SerializeToElement(TerminalSessions.Pin(w) is not null);
+            return shown;
+        }
         if (w.Type != "stack" || w.Options is null) return w.Options;
         var options = w.Options.ToDictionary();
         if (options.ContainsKey("widgets")) options["widgets"] = JsonSerializer.SerializeToElement(Children(w)

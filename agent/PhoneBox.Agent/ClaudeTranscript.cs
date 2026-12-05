@@ -12,7 +12,13 @@ public sealed record ConversationMessage(string Role, string Text, long At);
 /// <param name="Detail">A file name, the program a command starts with, or a web host: never a command line or a pattern.</param>
 public sealed record ConversationStep(string Tool, string? Detail, long At, bool Running);
 
-public sealed record ConversationView(IReadOnlyList<ConversationMessage> Messages, IReadOnlyList<ConversationStep> Steps);
+/// <summary>One entry of the chat in the order it happened: a message (<paramref name="Kind"/> "user" or "assistant",
+/// with <paramref name="Text"/>) or a tool call ("step", with <paramref name="Tool"/> and <paramref name="Detail"/>).</summary>
+public sealed record ConversationItem(string Kind, string? Text, string? Tool, string? Detail, long At, bool Running = false);
+
+/// <param name="Items">Messages and steps together, in order, for a chat view; the two lists stay for older phone apps.</param>
+public sealed record ConversationView(IReadOnlyList<ConversationMessage> Messages, IReadOnlyList<ConversationStep> Steps,
+    IReadOnlyList<ConversationItem>? Items = null);
 
 /// <summary>
 /// Reads the end of a Claude Code chat from its transcript, ~/.claude/projects/&lt;folder&gt;/&lt;sessionId&gt;.jsonl, for
@@ -26,6 +32,7 @@ public static partial class ClaudeTranscript
     internal const int MaxLineChars = 2 * 1024 * 1024;
     internal const int MaxMessages = 30;
     internal const int MaxSteps = 12;
+    internal const int MaxItems = 80;
     internal const int MaxTextChars = 4000;
 
     private sealed record CacheEntry(long Length, DateTime Written, ConversationView View, DateTime Used);
@@ -85,7 +92,7 @@ public static partial class ClaudeTranscript
         var live = running.FirstOrDefault(s => s.Id == id && s.Tool == "claude");
         var file = live is null ? null : FindFile(id["claude:".Length..], homeDir, claudeDir);
         var view = file is null ? Empty : Read(file);
-        return new { enabled = true, messages = view.Messages, steps = view.Steps };
+        return new { enabled = true, messages = view.Messages, steps = view.Steps, items = view.Items ?? [] };
     }
 
     public static ConversationView Read(string path)
@@ -120,6 +127,9 @@ public static partial class ClaudeTranscript
     {
         var messages = new List<ConversationMessage>();
         var steps = new List<(string Id, string Tool, string? Detail, long At)>();
+        // the same chat as one list in the order it happened; a step keeps its call id until the end, when it is known
+        // whether its result came back
+        var items = new List<(ConversationItem Item, string? StepId)>();
         var pending = new HashSet<string>(); // tool calls that have not come back yet
         var running = new HashSet<string>();
         foreach (var line in lines)
@@ -151,6 +161,7 @@ public static partial class ClaudeTranscript
                         case "tool_use" when type == "assistant" && Str(block, "name") is { Length: > 0 } tool:
                             var id = Str(block, "id") ?? Guid.NewGuid().ToString("N");
                             steps.Add((id, tool, Detail(tool, block.TryGetProperty("input", out var input) ? input : default), at));
+                            items.Add((new ConversationItem("step", null, tool, steps[^1].Detail, at), id));
                             pending.Add(id);
                             break;
                         case "tool_result" when type == "user":
@@ -164,13 +175,15 @@ public static partial class ClaudeTranscript
         foreach (var id in pending) running.Add(id);
         return new ConversationView(
             messages.Skip(Math.Max(0, messages.Count - MaxMessages)).ToList(),
-            steps.Skip(Math.Max(0, steps.Count - MaxSteps)).Select(s => new ConversationStep(s.Tool, s.Detail, s.At, running.Contains(s.Id))).ToList());
+            steps.Skip(Math.Max(0, steps.Count - MaxSteps)).Select(s => new ConversationStep(s.Tool, s.Detail, s.At, running.Contains(s.Id))).ToList(),
+            items.Skip(Math.Max(0, items.Count - MaxItems)).Select(i => i.StepId is { } id ? i.Item with { Running = running.Contains(id) } : i.Item).ToList());
 
         void AddUser(string? text, long at)
         {
             text = Clean(text);
             if (text is null) return;
             messages.Add(new ConversationMessage("user", text, at));
+            items.Add((new ConversationItem("user", text, null, null, at), null));
             pending.Clear(); // a new message means the turn before it is over, whatever it left unanswered
         }
         void AddAssistant(string? text, long at)
@@ -181,6 +194,10 @@ public static partial class ClaudeTranscript
             if (messages.Count > 0 && messages[^1].Role == "assistant")
                 messages[^1] = messages[^1] with { Text = Limit(messages[^1].Text + "\n\n" + text) };
             else messages.Add(new ConversationMessage("assistant", Limit(text), at));
+            // in the chat view a reply is split where Claude used a tool, so each part sits where it was said
+            if (items.Count > 0 && items[^1].Item is { Kind: "assistant" } last)
+                items[^1] = (last with { Text = Limit(last.Text + "\n\n" + text) }, null);
+            else items.Add((new ConversationItem("assistant", Limit(text), null, null, at), null));
         }
     }
 

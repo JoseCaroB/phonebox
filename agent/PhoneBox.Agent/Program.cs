@@ -137,6 +137,7 @@ if (OperatingSystem.IsMacOS())
 if (OperatingSystem.IsLinux()) builder.Services.AddHostedService<SessionEnvironment>();
 #endif
 builder.Services.AddSingleton<CommandRunner>();
+builder.Services.AddSingleton<TerminalSessions>();
 builder.Services.AddSingleton<ApprovalStore>();
 builder.Services.AddSingleton<HomeAssistant>();
 builder.Services.AddSingleton<AppConsole>();
@@ -1351,9 +1352,65 @@ app.MapGet("/api/spectrum", (SpectrumAnalyzer spectrum) =>
 app.MapGet("/api/actions", () => Results.Json(new { max = ActionLog.Max, items = ActionLog.Snapshot() }));
 app.MapPost("/api/actions/clear", () => { ActionLog.Clear(); return Results.Ok(new { ok = true }); });
 
+// Settings › Diagnostics: the state of the link to the phone in one place (local port only, like the history above).
+app.MapGet("/api/diagnostics", (AdbReverse adb, ConfigStore cfg) =>
+{
+    var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+    return Results.Json(new
+    {
+        version = AppPaths.Version,
+        os = AppPaths.Os,
+        port = Port,
+        now,
+        link = ApprovalStore.LinkVia(adb.Connected),
+        usb = new { adb = AdbReverse.FindAdb(cfg.Get().AdbPath) is not null, devices = adb.AllDevices, appMissing = adb.MissingApp, problem = adb.UsbProblem },
+        wifi = new { on = cfg.Get().Lan.Enabled, active = lanCert is not null, port = lanCfg.Port, problem = lanPortProblem, hosts = Lan.Addresses() },
+        phones = PhoneRegistry.All().OrderByDescending(p => p.LastSeen).Take(8)
+            .Select(p => new { model = p.Model, via = p.Via, webView = p.WebView, engine = p.Engine, lastSeen = p.LastSeen, width = p.Viewport?.Width, height = p.Viewport?.Height }),
+        webviewProblem = WebViewDoctor.DiagnoseRecent(PhoneRegistry.All(), now),
+        hooks = new Dictionary<string, bool>
+        {
+            ["Claude Code"] = ClaudeHook.AllTargets(cfg.Get().Claude).Any(t => t.Installed),
+            ["Codex"] = CodexHook.Installed(),
+            ["WorkBuddy"] = WorkBuddyHook.Installed(),
+        },
+    });
+});
+
 // Output of a command widget (the command itself stays here).
-app.MapGet("/api/widget/{page}/{widget}", (string page, string widget, bool? force, CommandRunner runner) =>
-    runner.Get(page, widget, force == true) is { } r ? Results.Json(r) : Results.NotFound());
+// With ?item=N it is one entry of a Command palette, which this never starts: an entry runs only from /run below.
+app.MapGet("/api/widget/{page}/{widget}", (string page, string widget, bool? force, int? item, CommandRunner runner) =>
+    runner.Get(page, widget, force == true && item is null, item, null) is { } r ? Results.Json(r) : Results.NotFound());
+
+// A tap on an entry of a Command palette. The text typed on the phone (arg) reaches the command only as the value of
+// the PB_ARG environment variable, and only when that entry's command reads it.
+app.MapPost("/api/widget/{page}/{widget}/run", (string page, string widget, int? item, string? arg, CommandRunner runner) =>
+    item is { } i && runner.Get(page, widget, true, i, arg) is { } r ? Results.Json(r) : Results.NotFound());
+
+// The Stop button of a command that is running (a command widget, or with ?item=N an entry of a palette).
+app.MapPost("/api/widget/{page}/{widget}/cancel", (string page, string widget, int? item, CommandRunner runner) =>
+    Results.Json(new { ok = runner.Cancel(page, widget, item) }));
+
+// The Terminal widget: a shell the phone types lines into. Off until the widget has a PIN; see TerminalSessions.
+app.MapPost("/api/widget/{page}/{widget}/term/open", (string page, string widget, string? pin, TerminalSessions term) =>
+{
+    var (token, error, locked) = term.Open(page, widget, pin);
+    return Results.Json(new { token, error, locked });
+});
+app.MapPost("/api/widget/{page}/{widget}/term/exec", (string page, string widget, string? token, string? line, TerminalSessions term) =>
+    term.Exec(page, widget, token, line) ? Results.Json(new { ok = true }) : Results.StatusCode(StatusCodes.Status410Gone));
+app.MapGet("/api/widget/{page}/{widget}/term/out", (string page, string widget, string? token, long? since, TerminalSessions term) =>
+    term.Read(page, widget, token, since ?? 0) is { } o ? Results.Json(o) : Results.StatusCode(StatusCodes.Status410Gone));
+app.MapPost("/api/widget/{page}/{widget}/term/stop", (string page, string widget, string? token, TerminalSessions term) =>
+    term.Stop(page, widget, token) ? Results.Json(new { ok = true }) : Results.StatusCode(StatusCodes.Status410Gone));
+app.MapPost("/api/widget/{page}/{widget}/term/close", (string page, string widget, string? token, TerminalSessions term) =>
+    Results.Json(new { ok = term.Close(page, widget, token) }));
+
+// Settings: the Test button beside a command runs it once and shows what it prints, before it is saved. Local port
+// only: it is on no phone's allow-list, so a phone can never hand this computer a command of its own.
+app.MapPost("/api/command/test", async (CommandTestRequest body, CommandRunner runner) =>
+    string.IsNullOrWhiteSpace(body.Command) ? Results.BadRequest()
+        : Results.Json(await runner.TestAsync(body.Command, Math.Min(body.Timeout ?? CommandRunner.DefaultTimeoutSec, 60), body.Arg)));
 
 app.MapGet("/api/config", (ConfigStore cfg, HttpRequest req, ShortcutIconUploads icons, WallpaperStore wallpaper) =>
 {
