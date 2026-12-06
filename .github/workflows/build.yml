@@ -52,8 +52,14 @@ jobs:
         run: |
           if [ -n "$DEBUG_KEYSTORE" ]; then
             mkdir -p "$HOME/.android"
-            printf '%s' "$DEBUG_KEYSTORE" | base64 --decode > "$HOME/.android/debug.keystore"
-            echo "Signing the debug APK with the repository's keystore"
+            # a secret pasted from Windows can carry line ends or a byte order mark: only the base64 letters count
+            if printf '%s' "$DEBUG_KEYSTORE" | tr -cd 'A-Za-z0-9+/=' | base64 --decode > "$HOME/.android/debug.keystore" \
+               && keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android > /dev/null 2>&1; then
+              echo "Signing the debug APK with the repository's keystore"
+            else
+              rm -f "$HOME/.android/debug.keystore"
+              echo "::warning::PHONEBOX_DEBUG_KEYSTORE_BASE64 is not a base64 debug keystore: the runner's own debug key signs the APK"
+            fi
           else
             echo "No PHONEBOX_DEBUG_KEYSTORE_BASE64 secret: the runner's own debug key signs the APK"
           fi
