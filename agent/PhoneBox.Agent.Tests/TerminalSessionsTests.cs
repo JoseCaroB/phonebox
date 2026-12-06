@@ -154,6 +154,9 @@ public sealed class TerminalSessionsTests : IDisposable
         Assert.DoesNotContain("97531", shown);
         Assert.DoesNotContain("pin", shown);
         Assert.Contains("\"ready\":true", shown);
+        // the quick commands are shown as buttons, so they do go
+        w.Options = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>("""{"pin":"97531","snippets":["git status"]}""");
+        Assert.Contains("git status", JsonSerializer.Serialize(StackWidgets.PublicOptions(w)));
         w.Options = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>("""{"pin":"12"}""");
         Assert.Contains("\"ready\":false", JsonSerializer.Serialize(StackWidgets.PublicOptions(w)));
     }

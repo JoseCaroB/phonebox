@@ -620,6 +620,7 @@ app.MapPost("/api/shortcuts/test", async (HttpRequest req, ConfigStore cfg, Push
 app.MapGet("/api/info", (AdbReverse adb, ConfigStore cfg, SystemMonitor monitor) => Results.Json(new
 {
     version = AppPaths.Version,
+    label = AppPaths.VersionLabel,
     os = AppPaths.Os,
     sensors = new { lhm = monitor.LhmStatus },
     configPath = cfg.Path,
@@ -1358,7 +1359,7 @@ app.MapGet("/api/diagnostics", (AdbReverse adb, ConfigStore cfg) =>
     var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     return Results.Json(new
     {
-        version = AppPaths.Version,
+        version = AppPaths.VersionLabel,
         os = AppPaths.Os,
         port = Port,
         now,

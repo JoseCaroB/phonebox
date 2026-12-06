@@ -147,6 +147,22 @@ El panel usa CSS que Chromium 101 no tiene. Ahora `cq-units.js` aplica también 
 pequeños ocultan lo que no cabe), `compat.js` aporta el atributo `inert` (las tarjetas ocultas de un Smart Stack ya no
 reciben toques) y hay colores planos donde se usaba `color-mix()`.
 
+## 9. Noticias, terminal, procesos y versión del fork
+
+- **Noticias con resumen.** El agente guarda el resumen que trae cada fuente (texto plano, sin `<script>` ni `<style>`,
+  600 caracteres como mucho; se omite si es muy corto o repite el titular). Al tocar una noticia con resumen el
+  teléfono abre una vista de lectura con el titular, la fuente, el resumen y **Abrir en el PC**; sin resumen se abre en
+  el PC como antes. Si alguna fuente falla, la lista lo dice en una línea al final.
+- **Terminal.** La opción *Comandos rápidos* (uno por línea) pone fichas sobre la línea: un toque deja el comando listo
+  para editarlo o enviarlo. Los botones ↑ y ↓ recorren lo que ya enviaste en esa sesión.
+- **Procesos.** La lupa filtra por nombre y la estrella guarda favoritos, que salen primero. Los favoritos se guardan
+  en el teléfono.
+- **Versión.** `ForkBuild` en `PhoneBox.Agent.csproj` numera las compilaciones del fork: Ajustes, la bandeja y
+  Diagnóstico muestran `0.10.13-fork.3 (commit)`. Súbelo en cada tanda de cambios.
+- **Misma firma en GitHub y en tu PC.** Si el repositorio tiene el secreto `PHONEBOX_DEBUG_KEYSTORE_BASE64` (tu
+  `%USERPROFILE%\.android\debug.keystore` en base64), `build` firma la APK de depuración con esa llave y se instala
+  encima de la que compilas en tu PC. Sin el secreto usa una llave nueva en cada ejecución, como antes.
+
 ## Compilar y probar (Windows)
 
 Necesitas el [.NET 10 SDK](https://dotnet.microsoft.com/download) y `adb`; para la app Android, JDK 17 y el Android

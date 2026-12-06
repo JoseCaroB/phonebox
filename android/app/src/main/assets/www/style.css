@@ -830,6 +830,12 @@ body[data-theme="white"] .chat-p code, body[data-theme="white"] .chat-code { bac
 .p-grid { flex: 1; display: grid; gap: 7px 10px; min-height: 0; }
 .proc { position: relative; overflow: hidden; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); min-width: 0; }
 .proc:active { background: var(--card-hi); }
+.p-fav { flex: none; width: 30px; align-self: stretch; margin-right: -8px; padding: 0; font-size: 15px; color: var(--dim); cursor: pointer; touch-action: manipulation; }
+.proc.fav .p-fav { color: #fbbf24; }
+.p-findb { flex: none; width: 34px; height: 28px; padding: 0; font-size: 17px; line-height: 1; color: var(--muted); cursor: pointer; }
+.p-find { flex: 1; min-width: 60px; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(0, 0, 0, .25); color: var(--text); font: inherit; font-size: 13px; outline: none; }
+.p-find:focus { border-color: var(--accent); }
+.p-head [hidden] { display: none; }
 .p-ico { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 6px; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #0b0d10; position: relative; overflow: hidden; }
 .p-ico img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: contain; background: transparent; }
 .p-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -1072,6 +1078,11 @@ body[data-theme="white"] .cmdf-o { color: var(--text); }
 .term-row { display: flex; align-items: center; gap: 8px; direction: ltr; }
 .term-p { font: 14px/1 "Roboto Mono", monospace; color: var(--accent); }
 .term-row .pal-in { flex: 1; min-width: 0; }
+.term-k { flex: none; min-width: 38px; padding-left: 0; padding-right: 0; }
+.term-qs { flex: none; display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; direction: ltr; }
+.term-qs::-webkit-scrollbar { display: none; }
+.term-q { flex: none; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 255, 255, .05); color: var(--text); font: 12px/1.2 "Roboto Mono", monospace; cursor: pointer; touch-action: manipulation; }
+.term-q:active { background: rgba(255, 255, 255, .12); }
 .term-lock { margin: auto; width: min(280px, 100%); display: flex; flex-direction: column; gap: 10px; }
 .term-pin { text-align: center; font-size: 20px; letter-spacing: .3em; }
 .term-msg { min-height: 1.3em; font-size: 12.5px; color: #fca5a5; text-align: center; }
@@ -2005,6 +2016,14 @@ body[data-theme="white"] .gs-star { color: #8a5a00; }
 .fd-i.link:active { background: rgba(255, 255, 255, .06); }
 .fd-t { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fd-m { font-size: 10.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd-err { flex: none; display: flex; align-items: center; gap: 6px; padding: 3px 6px; font-size: 11.5px; color: var(--warn, #fbbf24); cursor: pointer; }
+.fd-err svg { width: 13px; height: 13px; flex: none; }
+.fd-read .fdr-src { color: var(--s, var(--text)); }
+.fdr-body { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; padding: 2px 2px 8px; }
+.fdr-t { font-size: 19px; font-weight: 600; line-height: 1.28; }
+.fdr-m { margin: 6px 0 12px; font-size: 12px; color: var(--dim); }
+.fdr-s { font-size: 15px; line-height: 1.5; color: #d5dce5; max-width: 68ch; }
+body[data-theme="white"] .fdr-s { color: var(--text); }
 /* A widget with room (most of a page) reads as a list of cards: bigger headlines on two lines, the source in its own
    colour and the age at the end of the line. A small one keeps the tight list above. */
 @container (min-width: 400px) and (min-height: 220px) {

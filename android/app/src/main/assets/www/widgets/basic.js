@@ -1342,15 +1342,39 @@ W.processes = {
     const sum = h('span', 'p-sum');
     const seg = h('div', 'seg', h('button', sort === 'cpu' ? 'on' : null, 'CPU'), h('button', sort === 'mem' ? 'on' : null, 'RAM'));
     const grid = h('div', 'p-grid', h('div', 'empty', t('w.procsWait')));
+    // Find an app by name, and keep the ones ended often at the top: the stars live on this phone only.
+    const find = h('input', 'p-find'), findBtn = h('button', 'p-findb', '⌕');
+    find.type = 'search';
+    find.autocomplete = 'off';
+    find.autocapitalize = 'off';
+    find.spellcheck = false;
+    find.hidden = true;
+    findBtn.type = 'button';
+    let query = '';
+    const FAV = 'pb-proc-fav';
+    const favs = new Set((() => { try { return JSON.parse(localStorage.getItem(FAV) || '[]'); } catch (_) { return []; } })().filter((x) => typeof x === 'string').slice(0, 30));
+    const toggleFav = (name) => {
+      favs.has(name) ? favs.delete(name) : favs.add(name);
+      try { localStorage.setItem(FAV, JSON.stringify([...favs])); } catch (_) {}
+      render();
+    };
     box.style.setProperty('--c', '#f472b6');
-    box.append(h('div', 'p-head', h('span', 's-label', t('w.processes')), sum, seg), grid);
+    box.append(h('div', 'p-head', h('span', 's-label', t('w.processes')), sum, find, findBtn, seg), grid);
+    findBtn.addEventListener('click', () => {
+      haptic();
+      find.hidden = !find.hidden;
+      sum.hidden = !find.hidden;
+      if (find.hidden) { find.value = ''; query = ''; render(); } else find.focus();
+    });
+    find.addEventListener('input', () => { query = find.value.trim().toLowerCase(); render(); });
     const els = new Map();
     const rowEl = (g) => {
       let e = els.get(g.name);
       if (e) return e;
       e = h('div', 'proc');
       e.innerHTML = '<div class="p-ico"></div><div class="p-info"><div class="p-title"><span class="p-t"></span><span class="p-count"></span><span class="p-lock"></span></div>' +
-        '<div class="p-bar"><i></i></div></div><div class="p-nums"><b></b><small></small></div>';
+        '<div class="p-bar"><i></i></div></div><div class="p-nums"><b></b><small></small></div><button type="button" class="p-fav"></button>';
+      e.querySelector('.p-fav').addEventListener('click', (ev) => { ev.stopPropagation(); haptic(); toggleFav(e._g.name); });
       fillIcon(e.querySelector('.p-ico'), g);
       e.addEventListener('click', () => { haptic(); openSheet(e._g, canKill); });
       els.set(g.name, e);
@@ -1364,7 +1388,9 @@ W.processes = {
       const rows = Math.max(1, Math.floor((box.clientHeight - 46) / 40));
       grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
       grid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
-      const list = [...data.groups].sort((a, b) => (sort === 'cpu' ? b.cpu - a.cpu || b.memMb - a.memMb : b.memMb - a.memMb)).slice(0, cols * rows);
+      const byLoad = (a, b) => (sort === 'cpu' ? b.cpu - a.cpu || b.memMb - a.memMb : b.memMb - a.memMb);
+      const list = data.groups.filter((g) => !query || `${g.title} ${g.name}`.toLowerCase().includes(query))
+        .sort((a, b) => favs.has(b.name) - favs.has(a.name) || byLoad(a, b)).slice(0, cols * rows);
       const max = Math.max(0.1, ...list.map((g) => (sort === 'cpu' ? g.cpu : g.memMb)));
       const pc = D.state?.pc;
       const cpuPct = pc && pc.cpu != null ? Math.round(pc.cpu) : null;
@@ -1384,6 +1410,8 @@ W.processes = {
         e._g = g;
         e.querySelector('.p-t').textContent = g.title;
         e.querySelector('.p-count').textContent = g.count > 1 ? '×' + g.count : '';
+        e.querySelector('.p-fav').textContent = favs.has(g.name) ? '★' : '☆';
+        e.classList.toggle('fav', favs.has(g.name));
         e.querySelector('.p-lock').replaceChildren(...(g.locked ? [emo('🔒')] : []));
         e.querySelector('.p-bar i').style.width = ((sort === 'cpu' ? g.cpu : g.memMb) / max) * 100 + '%';
         e.querySelector('.p-nums b').textContent = sort === 'cpu' ? g.cpu.toFixed(1) + '%' : fmtMem(g.memMb);
@@ -2364,8 +2392,21 @@ W.terminal = {
         else if (e.key === 'ArrowUp' && at > 0) { e.preventDefault(); line.value = past[--at]; }
         else if (e.key === 'ArrowDown' && at < past.length) { e.preventDefault(); line.value = past[++at] ?? ''; }
       });
+      // the lines typed before, for a keyboard without arrow keys; and the user's own quick commands, which a tap puts
+      // in the line (it is sent only by Send, so one can be finished or changed first)
+      const recall = (step) => { const to = at + step; if (to < 0 || to > past.length) return; at = to; line.value = past[at] ?? ''; line.focus(); };
+      const up = h('button', 'ps-btn term-k', '↑'), down = h('button', 'ps-btn term-k', '↓');
+      up.type = down.type = 'button';
+      up.addEventListener('click', () => { haptic(); recall(-1); });
+      down.addEventListener('click', () => { haptic(); recall(1); });
+      const quick = (Array.isArray(o.snippets) ? o.snippets : []).filter((x) => typeof x === 'string' && x.trim()).slice(0, 20).map((text) => {
+        const b = h('button', 'term-q', text);
+        b.type = 'button';
+        b.addEventListener('click', () => { haptic(); line.value = text; line.focus(); });
+        return b;
+      });
       view.out = out;
-      view.body.replaceChildren(out, h('div', 'term-row', h('span', 'term-p', '>'), line, send));
+      view.body.replaceChildren(out, ...(quick.length ? [h('div', 'term-qs', quick)] : []), h('div', 'term-row', h('span', 'term-p', '>'), line, up, down, send));
       view.stop.hidden = view.lock.hidden = false;
       line.focus();
       poll();

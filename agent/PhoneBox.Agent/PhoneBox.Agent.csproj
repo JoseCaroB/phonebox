@@ -14,10 +14,17 @@
     <Company>PhoneBox</Company>
     <Description>PhoneBox desktop agent: feeds the PhoneBox Android desk panel over USB or Wi-Fi.</Description>
     <Version>0.10.13</Version>
+    <!-- This fork's own build number, shown after the version (0.10.13-fork.3). Raise it with every batch of changes:
+         the version itself stays the original's, so its releases and update checks keep comparing as before. -->
+    <ForkBuild>3</ForkBuild>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- a background app on a desktop: the Web SDK's server GC keeps a heap per core, gigabytes on a 10-core Mac (#1048) -->
     <ServerGarbageCollection>false</ServerGarbageCollection>
   </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="ForkBuild" Value="$(ForkBuild)" />
+  </ItemGroup>
 
   <PropertyGroup Condition="$(TargetFramework.Contains('-windows'))">
     <!-- no console window; lives in the system tray -->

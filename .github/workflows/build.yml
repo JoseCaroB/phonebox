@@ -43,6 +43,20 @@ jobs:
           distribution: temurin
           java-version: 17
           cache: gradle   # the Gradle distribution and dependencies, so a download hiccup does not fail the build
+      # The app on the owner's phone was installed from a build on their own PC, signed with that PC's debug key; Android
+      # refuses an update signed with another one. With that keystore in the PHONEBOX_DEBUG_KEYSTORE_BASE64 secret, the
+      # APK built here installs over it. Without the secret, the runner's own throwaway key signs it, as before.
+      - name: Use the owner's debug keystore, when the repository has one
+        env:
+          DEBUG_KEYSTORE: ${{ secrets.PHONEBOX_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$DEBUG_KEYSTORE" ]; then
+            mkdir -p "$HOME/.android"
+            printf '%s' "$DEBUG_KEYSTORE" | base64 --decode > "$HOME/.android/debug.keystore"
+            echo "Signing the debug APK with the repository's keystore"
+          else
+            echo "No PHONEBOX_DEBUG_KEYSTORE_BASE64 secret: the runner's own debug key signs the APK"
+          fi
       - name: Check Android API compatibility and build debug APK
         working-directory: android
         run: |

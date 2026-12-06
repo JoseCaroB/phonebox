@@ -12,7 +12,9 @@ using System.Xml.Linq;
 namespace PhoneBox.Agent;
 
 /// <summary>One headline. <see cref="Link"/> stays on this computer: the phone opens an item by its id.</summary>
-public sealed record FeedItem(string Id, string Title, string Source, long Published, [property: JsonIgnore] string? Link, string Category = "")
+/// <param name="Summary">The feed's own summary of the article as plain text, when it has one worth showing.</param>
+public sealed record FeedItem(string Id, string Title, string Source, long Published, [property: JsonIgnore] string? Link, string Category = "",
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Summary = null)
 {
     public bool Openable => Link is not null;
 }
@@ -327,6 +329,8 @@ internal static class FeedHttp
 internal static partial class FeedParser
 {
     private const int MaxTitle = 300;
+    /// <summary>The longest summary sent to a phone, in characters.</summary>
+    internal const int MaxSummary = 600;
 
     internal static List<FeedItem> Parse(byte[] xml, Uri baseUri, string feedKey, int max)
     {
@@ -359,7 +363,13 @@ internal static partial class FeedParser
             var date = atom
                 ? Child(e, "published")?.Value ?? Child(e, "updated")?.Value
                 : Child(e, "pubDate")?.Value ?? Child(e, "date")?.Value; // dc:date in RSS 1.0
-            list.Add(new FeedItem(IdOf(feedKey, key!), title, "", ParseDate(date), link));
+            // what the feed says about the article: plain text, a paragraph at most. A "summary" that only repeats the
+            // title or is a word or two (Hacker News: "Comments") is left out.
+            var about = atom ? Child(e, "summary")?.Value ?? Child(e, "content")?.Value
+                : Child(e, "description")?.Value ?? Child(e, "encoded")?.Value;
+            string? summary = Clean(about, max: MaxSummary);
+            if (summary.Length < 40 || summary.StartsWith(title, StringComparison.Ordinal) && summary.Length < title.Length + 40) summary = null;
+            list.Add(new FeedItem(IdOf(feedKey, key!), title, "", ParseDate(date), link, Summary: summary));
             if (list.Count >= max) break;
         }
         return list;
@@ -426,13 +436,29 @@ internal static partial class FeedParser
             ? u : null;
 
     /// <summary>Plain text: HTML tags and entities resolved, control and direction-override characters dropped, capped.</summary>
-    internal static string Clean(string? s, bool decodeEntities = true)
+    /// <summary>Removes &lt;script&gt; and &lt;style&gt; with what they hold: their text is code, not something to read.</summary>
+    private static string DropBlocks(string s, string tag)
+    {
+        for (var from = 0; ;)
+        {
+            var a = s.IndexOf("<" + tag, from, StringComparison.OrdinalIgnoreCase);
+            if (a < 0) return s;
+            var b = s.IndexOf("</" + tag, a, StringComparison.OrdinalIgnoreCase);
+            var end = b < 0 ? s.Length : s.IndexOf('>', b) is var c and >= 0 ? c + 1 : s.Length;
+            s = s.Remove(a, end - a).Insert(a, " ");
+            from = a + 1;
+        }
+    }
+
+    internal static string Clean(string? s, bool decodeEntities = true, int max = MaxTitle)
     {
         if (string.IsNullOrEmpty(s)) return "";
         // a title is short: cut the raw text first so nothing below works on megabytes
-        if (s.Length > MaxRaw) s = s[..MaxRaw];
+        var raw = max == MaxTitle ? MaxRaw : 20_000; // a summary is often a page of markup around a paragraph of text
+        if (s.Length > raw) s = s[..raw];
+        if (decodeEntities && max != MaxTitle) s = DropBlocks(DropBlocks(s, "script"), "style");
         if (decodeEntities) s = WebUtility.HtmlDecode(StripTags(s));
-        var sb = new StringBuilder(Math.Min(s.Length, MaxTitle + 1));
+        var sb = new StringBuilder(Math.Min(s.Length, max + 1));
         var space = false;
         foreach (var r in s.EnumerateRunes())
         {
@@ -441,7 +467,7 @@ internal static partial class FeedParser
             if (r.Value is >= 0x202A and <= 0x202E or >= 0x2066 and <= 0x2069 or 0x200E or 0x200F or 0x061C or 0xFEFF) continue;
             if (space) { sb.Append(' '); space = false; }
             sb.Append(r.ToString());
-            if (sb.Length >= MaxTitle) { sb.Append('…'); break; }
+            if (sb.Length >= max) { sb.Append('…'); break; }
         }
         return sb.ToString();
     }

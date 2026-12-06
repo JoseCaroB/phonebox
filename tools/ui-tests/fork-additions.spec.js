@@ -203,3 +203,74 @@ test('a terminal asks for its PIN, takes lines only after the right one, and Loc
   await expect(full.locator('.term-pin')).toBeVisible();
   await expect(full.locator('.term-line')).toHaveCount(0);
 });
+
+test('a headline with a summary opens to read on the phone, and a failed feed is said in the list', async ({ page }) => {
+  await page.addInitScript((config) => {
+    localStorage.setItem('cfg', config);
+    localStorage.setItem('pb-demo-config', config);
+    sessionStorage.setItem('pb-wv-dismissed', '1');
+    // one of the demo's feeds "fails"
+    window.__feedErrors = ['Wired: No such host'];
+  }, JSON.stringify({
+    night: { enabled: false }, rules: [], shortcuts: [],
+    pages: [{ id: 'n', title: 'News', widgets: [{ id: 'f', type: 'feeds', x: 0, y: 0, w: 12, h: 6, options: { title: '', open: true } }] }],
+  }));
+  await page.goto('/panel/');
+  const rows = page.locator('.w-feeds .fd-i');
+  await expect(rows).toHaveCount(6);
+  await expect(page.locator('.w-feeds .fd-err')).toHaveText('1 feeds could not be loaded');
+  // a big widget lays the list out as cards, each source in its own colour
+  expect(await rows.first().evaluate((el) => getComputedStyle(el).borderLeftWidth)).toBe('3px');
+  await rows.nth(2).click();
+  const reader = page.locator('.fd-read');
+  await expect(reader.locator('.fdr-t')).toHaveText('Why old phones make great desk dashboards');
+  await expect(reader.locator('.fdr-s')).toContainText('second display');
+  await expect(rows.nth(2)).toHaveClass(/\bread\b/);
+  await reader.getByRole('button', { name: 'Open on the PC' }).click();
+  await expect(reader).toHaveCount(0);
+  await expect(page.locator('#toast')).toContainText('Opening on the PC');
+});
+
+test('the terminal offers the lines typed before and the quick commands set on the computer', async ({ page }) => {
+  await terminal(page, { title: 'Shell', pin: '2468', snippets: ['git status', 'docker ps'] });
+  await page.locator('.w-terminal').click();
+  const full = page.locator('.term-full');
+  await full.locator('.term-pin').fill('2468');
+  await full.locator('.term-pin').press('Enter');
+  const line = full.locator('.term-line');
+  await full.locator('.term-q', { hasText: 'docker ps' }).click();
+  await expect(line).toHaveValue('docker ps'); // put in the line, not sent
+  await expect(full.locator('.cmdf-o')).not.toContainText('docker ps');
+  await line.press('Enter');
+  await expect(full.locator('.cmdf-o')).toContainText('> docker ps');
+  await full.getByRole('button', { name: '↑' }).click();
+  await expect(line).toHaveValue('docker ps');
+  await full.getByRole('button', { name: '↓' }).click();
+  await expect(line).toHaveValue('');
+});
+
+test('the processes widget finds an app by name and keeps starred ones first', async ({ page }) => {
+  await page.addInitScript((config) => {
+    localStorage.setItem('cfg', config);
+    localStorage.setItem('pb-demo-config', config);
+    sessionStorage.setItem('pb-wv-dismissed', '1');
+  }, JSON.stringify({
+    night: { enabled: false }, rules: [], shortcuts: [],
+    pages: [{ id: 'p', title: 'Processes', widgets: [{ id: 'pr', type: 'processes', x: 0, y: 0, w: 12, h: 6, options: {} }] }],
+  }));
+  await page.goto('/panel/');
+  const rows = page.locator('.w-processes .proc');
+  await expect(rows.first()).toBeVisible();
+  const all = await rows.count();
+  expect(all).toBeGreaterThan(2);
+  const last = await rows.nth(all - 1).locator('.p-t').textContent();
+  await rows.nth(all - 1).locator('.p-fav').click();
+  // starring is not a tap on the row: no sheet opens, and the app moves to the top
+  await expect(page.locator('#pSheet')).toBeHidden();
+  await expect(rows.first().locator('.p-t')).toHaveText(last);
+  await expect(rows.first()).toHaveClass(/fav/);
+  await page.locator('.w-processes .p-findb').click();
+  await page.locator('.w-processes .p-find').fill(last.slice(0, 4));
+  await expect(rows.first().locator('.p-t')).toHaveText(last);
+  expect(await rows.count()).toBeLessThan(all);
+});

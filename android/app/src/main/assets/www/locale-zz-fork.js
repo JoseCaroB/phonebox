@@ -32,7 +32,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "Phones seen",
       "s.diag.hooks": "AI agent hooks",
       "s.diag.none": "None",
-      "s.diag.oldWebView": "old: some effects are simplified"
+      "s.diag.oldWebView": "old: some effects are simplified",
+      "w.feeds.openPc": "Open on the PC",
+      "w.feeds.failed": "{n} feeds could not be loaded"
     }
   },
   "es": {
@@ -67,6 +69,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.hooks": "Hooks de agentes de IA",
       "s.diag.none": "Ninguno",
       "s.diag.oldWebView": "antiguo: algunos efectos se simplifican",
+      "w.feeds.openPc": "Abrir en el PC",
+      "w.feeds.failed": "No se pudieron cargar {n} fuentes",
       "s.display.orientationHint": "Diseña páginas en horizontal; en vertical el panel organiza los widgets por sí mismo, de arriba a abajo. Las tabletas utilizan las mismas páginas, solo que más grandes.",
       "s.rules.pausedUntil": "Las reglas se detienen hasta {time}.",
       "s.pageSwitch.backHome": "Volver a la página inicial tras (segundos sin un toque, 0 = nunca)",
@@ -105,7 +109,27 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.battery.leadTail": "De donde viene: un enchufe inteligente <b>en Home Assistant</b> (el teléfono en su propio cargador), o dos atajos <b></b>, por ejemplo <code>uhubctl</code> para un hub USB con puertos conmutables. Sin la energía de USB el panel sigue funcionando por Wi-Fi.",
       "s.claude.hint": "Cuando Claude Code pide permiso (ejecutar un comando, editar un archivo…), el teléfono muestra la solicitud con <b>Allow</b> y <b>Deny</b>. Si el teléfono no está conectado o nadie responde a tiempo, Claude Code pregunta en la terminal como de costumbre, esto necesita un pequeño hook en <code>~/.claude/settings.json</code>; PhoneBox lo agrega por usted (se guarda una copia de seguridad junto al archivo).",
       "s.ap.inheritFont": "Heredar ({font})",
-      "s.pair.hosts": "El teléfono se conectará a {hosts} en el puerto {port}. El código funciona una vez, durante 5 minutos. El código QR no contiene la clave."
+      "s.pair.hosts": "El teléfono se conectará a {hosts} en el puerto {port}. El código funciona una vez, durante 5 minutos. El código QR no contiene la clave.",
+      "s.pageSwitch.lead": "Cómo cambian de página las reglas, los webhooks y el regreso por inactividad. En lugar de saltar, el teléfono muestra «Claude me necesita: cambiando a IA en 3…» con Quedarme e Ir ahora, y luego hace la transición. Nunca te quita una página mientras usas el panel, y las reglas que se activan una tras otra esperan su turno en lugar de hacer rebotar la pantalla.",
+      "s.kiosk.lead": "Mantén el teléfono en el panel. Ninguna de las dos opciones necesita root.",
+      "s.approvals.hint": "Cuando Codex o Claude Code piden permiso, el teléfono muestra la solicitud con <b>Permitir</b> y <b>Denegar</b>. Instala el hook de cada agente que uses; los archivos de hook que ya existan se conservan y se guarda una copia de seguridad.",
+      "s.js.keepOne": "Deja al menos uno",
+      "s.js.keepOneAi": "Deja al menos un servicio de IA",
+      "s.js.pickCountry": "Elige primero un país",
+      "s.cd.selectKind": "Elige un tipo.",
+      "s.k.typeText": "Escribe el texto",
+      "s.wifi.saveThenRestart": "Haz clic en Guardar y luego en «Reiniciar para aplicar», arriba, para empezar a escuchar",
+      "s.wifi.restartFirst": "Haz clic primero en «Reiniciar para aplicar», arriba (el Wi-Fi se acaba de activar)",
+      "s.wifi.restartToListen": "Haz clic en «Reiniciar para aplicar», arriba, para empezar a escuchar",
+      "s.wifi.turnOnFirst": "Activa «Dejar que el teléfono se conecte sin el cable USB», haz clic en Guardar y luego en «Reiniciar para aplicar», arriba",
+      "s.wh.clickToCopy": "Haz clic para copiar",
+      "s.k.macroHint": "Un paso por línea, de arriba abajo. Una línea sin prefijo cuenta como keys:.\n\nPASOS\nkeys:ctrl+shift+m   pulsa una combinación de teclas\ntext:Hola   escribe texto\npaste:Hola   pega texto a través del portapapeles y luego restaura lo que había copiado\nclipboard:Hola   pone texto en el portapapeles\nwait:300   espera 300 milisegundos (máx. 10000)\npage:home   cambia el teléfono a una página: su id, su número (1 = la primera), next o prev\nshortcut:id   ejecuta otro atajo\n\nCONDICIONES\nif:running:spotify   ejecuta las líneas siguientes solo si Spotify está en ejecución\nelse   (opcional) ejecuta las líneas siguientes cuando la condición no se cumple\nendif   fin del bloque; los bloques se pueden anidar\nCondiciones: running:programa, muted, on:id-del-atajo, push:clave. Pon ! delante para invertir una, por ejemplo if:!muted.\n\nMARCADOR\n{clipboard} en un paso text, clipboard o paste se sustituye por lo que hay en el portapapeles.\n\nEJEMPLO: salir de una reunión y devolver el teléfono a la página Inicio\nkeys:ctrl+shift+h\nwait:300\npage:home",
+      "s.k.macosPermission": "macOS pide una vez que permitas PhoneBoxAgent en Ajustes del Sistema › Privacidad y seguridad › Accesibilidad.",
+      "s.kiosk.followLock": "Seguir el bloqueo del ordenador: apaga la pantalla del teléfono cuando macOS se bloquea; la enciende y abre PhoneBox cuando macOS se desbloquea (necesita ADB; los teléfonos protegidos con PIN o contraseña se desbloquean a mano)",
+      "s.battery.keepBetween": "Mantener la batería entre",
+      "s.k.longPressHint": "Mantén pulsada la tecla en el teléfono medio segundo para ejecutar esta otra tecla en su lugar. Guarda primero una tecla nueva para poder elegirla aquí.",
+      "s.upd.checksAfter": "en GitHub cada 6 horas. La aplicación del teléfono se instala por USB sin ninguna pregunta en el teléfono; el agente reemplaza sus propios archivos y se reinicia.",
+      "s.claude.timeout": "Segundos para responder antes de que la terminal tome el control"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Ejecutar solo al tocar (nunca por sí solo)",
@@ -119,6 +143,7 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "Una consola del ordenador en la que escribes desde el teléfono. Está apagada hasta que pongas aquí un PIN; el teléfono lo pide cada vez y cada línea queda en el historial de acciones.",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "PIN, de 4 a 12 dígitos (vacío = la terminal sigue apagada)",
       "Close the session after (idle minutes)": "Cerrar la sesión tras (minutos sin uso)",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "Comandos rápidos, uno por línea (un toque lo pone en la línea para editarlo o enviarlo)",
       "A live picture from an IP camera (RTSP), 5 frames a second by default (1 to 10). Add the camera in Settings › General › Cameras; the computer pulls it with ffmpeg, and its address stays there.": "Una imagen en vivo de una cámara IP (RTSP), 5 fotogramas por segundo por defecto (1 a 10). Añade la cámara en Configuración › General › Cámaras; el ordenador la lee con ffmpeg, y su dirección permanece allí.",
       "AI coding sessions and GitHub.": "Sesiones de programación con IA y GitHub.",
       "AI provider quotas, reset times and burn rates from CodexBar.": "Cuotas de los proveedores de IA, horas de restablecimiento y ritmos de consumo desde CodexBar.",
@@ -164,14 +189,38 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "a pushed value": "Un valor enviado",
       "an app is in front": "una aplicación está en primer plano",
       "…or while this pushed value is on (empty = none)": "…o mientras este valor enviado está activado (vacío = ninguno)",
-      "📁 Files": "📁 Archivos"
+      "📁 Files": "📁 Archivos",
+      "Allow switching from the phone (default for entities that do not set their own)": "Permitir cambiar desde el teléfono (valor por defecto para las entidades que no fijan el suyo)",
+      "Built-in: wake a computer (Wake-on-LAN; args: MAC)": "Integrado: encender un ordenador (Wake-on-LAN; argumentos: MAC)",
+      "Focus timer with breaks, long breaks or your own sequence; vibrates when a step ends.": "Temporizador de concentración con pausas, descansos largos o tu propia secuencia; vibra cuando termina un paso.",
+      "Hold to confirm sleep, restart or shutdown; requires desktop opt-in.": "Mantén pulsado para confirmar la suspensión, el reinicio o el apagado; requiere activarlo en el ordenador.",
+      "Hold to open the microphone; release or disconnect restores its previous state.": "Mantén pulsado para abrir el micrófono; al soltar o desconectarse vuelve a su estado anterior.",
+      "Launch configured applications and projects.": "Abre las aplicaciones y proyectos configurados.",
+      "One graphics card in depth: load, VRAM, temperatures, power, clocks, fan and driver. NVIDIA, AMD and Intel.": "Una tarjeta gráfica en detalle: carga, VRAM, temperaturas, consumo, frecuencias, ventilador y controlador. NVIDIA, AMD e Intel.",
+      "Run computer-defined scripts and tasks.": "Ejecuta scripts y tareas definidos en el ordenador.",
+      "Run configured action chains.": "Ejecuta las cadenas de acciones configuradas.",
+      "Run configured build and test tasks with status feedback.": "Ejecuta las tareas de compilación y prueba configuradas y muestra su estado.",
+      "Run configured work and focus routines.": "Ejecuta las rutinas de trabajo y concentración configuradas.",
+      "Select transition and duration.": "Elige la transición y su duración.",
+      "Start and stop computer-defined development servers.": "Inicia y detiene servidores de desarrollo definidos en el ordenador.",
+      "Start configured GitHub Actions workflows.": "Inicia los flujos de trabajo de GitHub Actions configurados.",
+      "Tap to count: coffees, push-ups, interruptions…": "Toca para contar: cafés, flexiones, interrupciones…",
+      "Target: process.exe (Windows) or the application's name (Linux). Device: output ID. Requires SoundVolumeView on Windows or pactl on Linux.": "Destino: process.exe (Windows) o el nombre de la aplicación (Linux). Dispositivo: ID de salida. Requiere SoundVolumeView en Windows o pactl en Linux.",
+      "The few heaviest apps, compact. Tap one for its instances.": "Las aplicaciones más pesadas, en compacto. Toca una para ver sus instancias.",
+      "Tick things off; optionally starts fresh every day.": "Marca lo que vas haciendo; opcionalmente empieza de cero cada día.",
+      "Type computer-side snippets without exposing their contents to the phone.": "Escribe fragmentos guardados en el ordenador sin que el teléfono vea su contenido.",
+      "Type the text on the computer": "Escribe el texto en el ordenador",
+      "Your own HTML, CSS and JavaScript in a sandbox, fed with the PC's data through window.phonebox.": "Tu propio HTML, CSS y JavaScript en un sandbox, alimentado con los datos del PC a través de window.phonebox.",
+      "Own sequence instead, e.g. 25 focus, 5 break, 25 focus, 15 long": "Secuencia propia en su lugar, p. ej. 25 focus, 5 break, 25 focus, 15 long (las palabras van en inglés)"
     },
     "panel": {
       "Show more": "Ver más",
       "Show less": "Ver menos",
       "Terminal": "Terminal",
       "No computer paired over Wi-Fi": "Ningún ordenador emparejado por Wi-Fi",
-      "Pair another computer over Wi-Fi to switch here": "Empareja otro ordenador por Wi-Fi para cambiar aquí"
+      "Pair another computer over Wi-Fi to switch here": "Empareja otro ordenador por Wi-Fi para cambiar aquí",
+      "Set the server address in Settings › General › llama-swap.": "Indica la dirección del servidor en Ajustes › General › llama-swap.",
+      "Hold for 2 seconds": "Mantén pulsado 2 segundos"
     }
   },
   "tr": {
@@ -205,7 +254,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "Görülen telefonlar",
       "s.diag.hooks": "Yapay zekâ ajanı kancaları",
       "s.diag.none": "Yok",
-      "s.diag.oldWebView": "eski: bazı efektler sadeleştirilir"
+      "s.diag.oldWebView": "eski: bazı efektler sadeleştirilir",
+      "w.feeds.openPc": "Bilgisayarda aç",
+      "w.feeds.failed": "{n} akış yüklenemedi"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Yalnızca dokununca çalıştır (asla kendiliğinden değil)",
@@ -218,7 +269,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "Terminal",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "Telefondan yazdığınız, bilgisayardaki bir kabuk. Buraya bir PIN girene kadar kapalıdır; telefon her seferinde PIN'i sorar ve her satır işlem geçmişinde tutulur.",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "PIN, 4-12 rakam (boş = terminal kapalı kalır)",
-      "Close the session after (idle minutes)": "Oturumu şu süreden sonra kapat (boşta geçen dakika)"
+      "Close the session after (idle minutes)": "Oturumu şu süreden sonra kapat (boşta geçen dakika)",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "Hızlı komutlar, satır başına bir tane (dokununca düzenlemek veya göndermek üzere satıra yazılır)"
     },
     "panel": {
       "Show more": "Daha fazla göster",
@@ -257,7 +309,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "Gesehene Telefone",
       "s.diag.hooks": "Hooks der KI-Agenten",
       "s.diag.none": "Keine",
-      "s.diag.oldWebView": "alt: einige Effekte werden vereinfacht"
+      "s.diag.oldWebView": "alt: einige Effekte werden vereinfacht",
+      "w.feeds.openPc": "Am PC öffnen",
+      "w.feeds.failed": "{n} Feeds konnten nicht geladen werden"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Nur beim Antippen ausführen (nie von selbst)",
@@ -270,7 +324,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "Terminal",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "Eine Shell auf dem Computer, in die du vom Telefon aus tippst. Sie bleibt aus, bis du hier eine PIN festlegst; das Telefon fragt jedes Mal danach, und jede Zeile bleibt im Aktionsverlauf.",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "PIN, 4 bis 12 Ziffern (leer = das Terminal bleibt aus)",
-      "Close the session after (idle minutes)": "Sitzung schließen nach (Minuten ohne Eingabe)"
+      "Close the session after (idle minutes)": "Sitzung schließen nach (Minuten ohne Eingabe)",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "Schnellbefehle, einer pro Zeile (ein Tippen setzt ihn zum Bearbeiten oder Senden in die Zeile)"
     },
     "panel": {
       "Show more": "Mehr anzeigen",
@@ -309,7 +364,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "Téléphones vus",
       "s.diag.hooks": "Hooks des agents IA",
       "s.diag.none": "Aucun",
-      "s.diag.oldWebView": "ancien : certains effets sont simplifiés"
+      "s.diag.oldWebView": "ancien : certains effets sont simplifiés",
+      "w.feeds.openPc": "Ouvrir sur le PC",
+      "w.feeds.failed": "{n} flux n’ont pas pu être chargés"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Exécuter seulement à l’appui (jamais tout seul)",
@@ -322,7 +379,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "Terminal",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "Un shell de l’ordinateur dans lequel vous écrivez depuis le téléphone. Il reste éteint tant que vous ne définissez pas de code PIN ici ; le téléphone le demande à chaque fois et chaque ligne est conservée dans l’historique des actions.",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "Code PIN, 4 à 12 chiffres (vide = le terminal reste éteint)",
-      "Close the session after (idle minutes)": "Fermer la session après (minutes d’inactivité)"
+      "Close the session after (idle minutes)": "Fermer la session après (minutes d’inactivité)",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "Commandes rapides, une par ligne (un appui la place dans la ligne pour la modifier ou l’envoyer)"
     },
     "panel": {
       "Show more": "Afficher plus",
@@ -361,7 +419,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "Telefoni visti",
       "s.diag.hooks": "Hook degli agenti IA",
       "s.diag.none": "Nessuno",
-      "s.diag.oldWebView": "vecchio: alcuni effetti sono semplificati"
+      "s.diag.oldWebView": "vecchio: alcuni effetti sono semplificati",
+      "w.feeds.openPc": "Apri sul PC",
+      "w.feeds.failed": "Impossibile caricare {n} feed"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Esegui solo al tocco (mai da solo)",
@@ -374,7 +434,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "Terminale",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "Una shell del computer in cui scrivi dal telefono. Resta spenta finché non imposti qui un PIN; il telefono lo chiede ogni volta e ogni riga resta nella cronologia delle azioni.",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "PIN, da 4 a 12 cifre (vuoto = il terminale resta spento)",
-      "Close the session after (idle minutes)": "Chiudi la sessione dopo (minuti di inattività)"
+      "Close the session after (idle minutes)": "Chiudi la sessione dopo (minuti di inattività)",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "Comandi rapidi, uno per riga (un tocco lo inserisce nella riga per modificarlo o inviarlo)"
     },
     "panel": {
       "Show more": "Mostra altro",
@@ -413,7 +474,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "Telemóveis vistos",
       "s.diag.hooks": "Hooks dos agentes de IA",
       "s.diag.none": "Nenhum",
-      "s.diag.oldWebView": "antigo: alguns efeitos são simplificados"
+      "s.diag.oldWebView": "antigo: alguns efeitos são simplificados",
+      "w.feeds.openPc": "Abrir no PC",
+      "w.feeds.failed": "Não foi possível carregar {n} feeds"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Executar apenas ao tocar (nunca sozinho)",
@@ -426,7 +489,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "Terminal",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "Uma shell do computador em que escreve a partir do telemóvel. Fica desligada até definir aqui um PIN; o telemóvel pede-o sempre e cada linha fica no histórico de ações.",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "PIN, 4 a 12 dígitos (vazio = o terminal fica desligado)",
-      "Close the session after (idle minutes)": "Fechar a sessão após (minutos sem uso)"
+      "Close the session after (idle minutes)": "Fechar a sessão após (minutos sem uso)",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "Comandos rápidos, um por linha (um toque coloca-o na linha para editar ou enviar)"
     },
     "panel": {
       "Show more": "Mostrar mais",
@@ -465,7 +529,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "Celulares vistos",
       "s.diag.hooks": "Hooks dos agentes de IA",
       "s.diag.none": "Nenhum",
-      "s.diag.oldWebView": "antigo: alguns efeitos são simplificados"
+      "s.diag.oldWebView": "antigo: alguns efeitos são simplificados",
+      "w.feeds.openPc": "Abrir no PC",
+      "w.feeds.failed": "Não foi possível carregar {n} feeds"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Executar somente ao tocar (nunca sozinho)",
@@ -478,7 +544,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "Terminal",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "Um shell do computador em que você digita pelo celular. Fica desligado até você definir um PIN aqui; o celular pede o PIN toda vez e cada linha fica no histórico de ações.",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "PIN, de 4 a 12 dígitos (vazio = o terminal fica desligado)",
-      "Close the session after (idle minutes)": "Fechar a sessão após (minutos sem uso)"
+      "Close the session after (idle minutes)": "Fechar a sessão após (minutos sem uso)",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "Comandos rápidos, um por linha (um toque o coloca na linha para editar ou enviar)"
     },
     "panel": {
       "Show more": "Mostrar mais",
@@ -517,7 +584,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "Telefoane văzute",
       "s.diag.hooks": "Hook-urile agenților IA",
       "s.diag.none": "Niciunul",
-      "s.diag.oldWebView": "vechi: unele efecte sunt simplificate"
+      "s.diag.oldWebView": "vechi: unele efecte sunt simplificate",
+      "w.feeds.openPc": "Deschide pe PC",
+      "w.feeds.failed": "{n} fluxuri nu au putut fi încărcate"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Rulează doar la atingere (niciodată singură)",
@@ -530,7 +599,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "Terminal",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "Un shell de pe computer în care scrii de pe telefon. Rămâne oprit până când setezi aici un PIN; telefonul îl cere de fiecare dată, iar fiecare linie rămâne în istoricul acțiunilor.",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "PIN, 4–12 cifre (gol = terminalul rămâne oprit)",
-      "Close the session after (idle minutes)": "Închide sesiunea după (minute de inactivitate)"
+      "Close the session after (idle minutes)": "Închide sesiunea după (minute de inactivitate)",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "Comenzi rapide, câte una pe linie (o atingere o pune în linie pentru editare sau trimitere)"
     },
     "panel": {
       "Show more": "Arată mai mult",
@@ -569,7 +639,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "Geziene telefoons",
       "s.diag.hooks": "Hooks van AI-agents",
       "s.diag.none": "Geen",
-      "s.diag.oldWebView": "oud: sommige effecten zijn vereenvoudigd"
+      "s.diag.oldWebView": "oud: sommige effecten zijn vereenvoudigd",
+      "w.feeds.openPc": "Openen op de pc",
+      "w.feeds.failed": "{n} feeds konden niet worden geladen"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Alleen uitvoeren bij tikken (nooit vanzelf)",
@@ -582,7 +654,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "Terminal",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "Een shell op de computer waarin je vanaf de telefoon typt. Blijft uit totdat je hier een pincode instelt; de telefoon vraagt er elke keer om en elke regel blijft in de actiegeschiedenis staan.",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "Pincode, 4 tot 12 cijfers (leeg = de terminal blijft uit)",
-      "Close the session after (idle minutes)": "Sessie sluiten na (minuten zonder invoer)"
+      "Close the session after (idle minutes)": "Sessie sluiten na (minuten zonder invoer)",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "Snelle opdrachten, één per regel (een tik zet hem in de regel om te bewerken of te versturen)"
     },
     "panel": {
       "Show more": "Meer tonen",
@@ -621,7 +694,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "Widziane telefony",
       "s.diag.hooks": "Hooki agentów AI",
       "s.diag.none": "Brak",
-      "s.diag.oldWebView": "stary: niektóre efekty są uproszczone"
+      "s.diag.oldWebView": "stary: niektóre efekty są uproszczone",
+      "w.feeds.openPc": "Otwórz na komputerze",
+      "w.feeds.failed": "Nie udało się wczytać {n} kanałów"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Uruchamiaj tylko po dotknięciu (nigdy samoczynnie)",
@@ -634,7 +709,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "Terminal",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "Powłoka na komputerze, w której piszesz z telefonu. Pozostaje wyłączona, dopóki nie ustawisz tu PIN-u; telefon pyta o niego za każdym razem, a każdy wiersz trafia do historii działań.",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "PIN, od 4 do 12 cyfr (puste = terminal pozostaje wyłączony)",
-      "Close the session after (idle minutes)": "Zamknij sesję po (minuty bezczynności)"
+      "Close the session after (idle minutes)": "Zamknij sesję po (minuty bezczynności)",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "Szybkie polecenia, po jednym w wierszu (dotknięcie wstawia je do wiersza do edycji lub wysłania)"
     },
     "panel": {
       "Show more": "Pokaż więcej",
@@ -673,7 +749,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "Замеченные телефоны",
       "s.diag.hooks": "Хуки ИИ-агентов",
       "s.diag.none": "Нет",
-      "s.diag.oldWebView": "старый: некоторые эффекты упрощены"
+      "s.diag.oldWebView": "старый: некоторые эффекты упрощены",
+      "w.feeds.openPc": "Открыть на ПК",
+      "w.feeds.failed": "Не удалось загрузить лент: {n}"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Запускать только по касанию (никогда самостоятельно)",
@@ -686,7 +764,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "Терминал",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "Оболочка на компьютере, в которую вы вводите строки с телефона. Выключена, пока вы не зададите здесь PIN-код; телефон запрашивает его каждый раз, а каждая строка сохраняется в истории действий.",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "PIN-код, от 4 до 12 цифр (пусто = терминал остаётся выключенным)",
-      "Close the session after (idle minutes)": "Закрывать сеанс через (минуты бездействия)"
+      "Close the session after (idle minutes)": "Закрывать сеанс через (минуты бездействия)",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "Быстрые команды, по одной в строке (касание вставляет команду в строку для правки или отправки)"
     },
     "panel": {
       "Show more": "Показать больше",
@@ -725,7 +804,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "Τηλέφωνα που εντοπίστηκαν",
       "s.diag.hooks": "Hooks πρακτόρων ΤΝ",
       "s.diag.none": "Κανένα",
-      "s.diag.oldWebView": "παλιό: ορισμένα εφέ απλοποιούνται"
+      "s.diag.oldWebView": "παλιό: ορισμένα εφέ απλοποιούνται",
+      "w.feeds.openPc": "Άνοιγμα στον υπολογιστή",
+      "w.feeds.failed": "Δεν ήταν δυνατή η φόρτωση {n} ροών"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Εκτέλεση μόνο με άγγιγμα (ποτέ από μόνη της)",
@@ -738,7 +819,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "Τερματικό",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "Ένα κέλυφος στον υπολογιστή στο οποίο πληκτρολογείτε από το τηλέφωνο. Μένει κλειστό μέχρι να ορίσετε εδώ ένα PIN· το τηλέφωνο το ζητά κάθε φορά και κάθε γραμμή μένει στο ιστορικό ενεργειών.",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "PIN, 4 έως 12 ψηφία (κενό = το τερματικό μένει κλειστό)",
-      "Close the session after (idle minutes)": "Κλείσιμο της συνεδρίας μετά από (λεπτά αδράνειας)"
+      "Close the session after (idle minutes)": "Κλείσιμο της συνεδρίας μετά από (λεπτά αδράνειας)",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "Γρήγορες εντολές, μία ανά γραμμή (ένα άγγιγμα τη βάζει στη γραμμή για επεξεργασία ή αποστολή)"
     },
     "panel": {
       "Show more": "Εμφάνιση περισσότερων",
@@ -777,7 +859,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "Điện thoại đã thấy",
       "s.diag.hooks": "Hook của tác nhân AI",
       "s.diag.none": "Không có",
-      "s.diag.oldWebView": "cũ: một số hiệu ứng được đơn giản hóa"
+      "s.diag.oldWebView": "cũ: một số hiệu ứng được đơn giản hóa",
+      "w.feeds.openPc": "Mở trên máy tính",
+      "w.feeds.failed": "Không tải được {n} nguồn tin"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Chỉ chạy khi chạm (không bao giờ tự chạy)",
@@ -790,7 +874,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "Terminal",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "Một shell trên máy tính mà bạn gõ từ điện thoại. Nó tắt cho đến khi bạn đặt mã PIN ở đây; điện thoại hỏi mã mỗi lần và mọi dòng đều được lưu trong lịch sử thao tác.",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "Mã PIN, 4 đến 12 chữ số (để trống = terminal vẫn tắt)",
-      "Close the session after (idle minutes)": "Đóng phiên sau (số phút không dùng)"
+      "Close the session after (idle minutes)": "Đóng phiên sau (số phút không dùng)",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "Lệnh nhanh, mỗi dòng một lệnh (chạm để đưa vào dòng lệnh rồi sửa hoặc gửi)"
     },
     "panel": {
       "Show more": "Hiện thêm",
@@ -829,7 +914,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "见过的手机",
       "s.diag.hooks": "AI 代理钩子",
       "s.diag.none": "无",
-      "s.diag.oldWebView": "较旧：部分效果已简化"
+      "s.diag.oldWebView": "较旧：部分效果已简化",
+      "w.feeds.openPc": "在电脑上打开",
+      "w.feeds.failed": "{n} 个订阅源无法加载"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "仅在点按时运行（从不自动运行）",
@@ -842,7 +929,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "终端",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "电脑上的一个 shell，可从手机输入命令。在此处设置 PIN 之前保持关闭；手机每次都会询问 PIN，每一行都会保存在操作历史中。",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "PIN，4 到 12 位数字（留空 = 终端保持关闭）",
-      "Close the session after (idle minutes)": "空闲多久后关闭会话（分钟）"
+      "Close the session after (idle minutes)": "空闲多久后关闭会话（分钟）",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "快捷命令，每行一条（点按后填入输入行，可编辑或发送）"
     },
     "panel": {
       "Show more": "显示更多",
@@ -881,7 +969,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "見過的手機",
       "s.diag.hooks": "AI 代理掛鉤",
       "s.diag.none": "無",
-      "s.diag.oldWebView": "較舊：部分效果已簡化"
+      "s.diag.oldWebView": "較舊：部分效果已簡化",
+      "w.feeds.openPc": "在電腦上開啟",
+      "w.feeds.failed": "{n} 個訂閱來源無法載入"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "僅在點按時執行（絕不自動執行）",
@@ -894,7 +984,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "終端機",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "電腦上的一個 shell，可從手機輸入指令。在此處設定 PIN 之前保持關閉；手機每次都會詢問 PIN，每一行都會保存在操作記錄中。",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "PIN，4 到 12 位數字（留空 = 終端機保持關閉）",
-      "Close the session after (idle minutes)": "閒置多久後關閉工作階段（分鐘）"
+      "Close the session after (idle minutes)": "閒置多久後關閉工作階段（分鐘）",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "快捷指令，每行一條（點按後填入輸入列，可編輯或送出）"
     },
     "panel": {
       "Show more": "顯示更多",
@@ -933,7 +1024,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "検出したスマートフォン",
       "s.diag.hooks": "AI エージェントのフック",
       "s.diag.none": "なし",
-      "s.diag.oldWebView": "旧版: 一部の効果を簡略化"
+      "s.diag.oldWebView": "旧版: 一部の効果を簡略化",
+      "w.feeds.openPc": "PC で開く",
+      "w.feeds.failed": "{n} 件のフィードを読み込めませんでした"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "タップしたときだけ実行（自動では実行しない）",
@@ -946,7 +1039,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "ターミナル",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "スマートフォンから入力する、コンピューター上のシェル。ここで PIN を設定するまではオフのままです。スマートフォンは毎回 PIN を尋ね、すべての行が操作履歴に残ります。",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "PIN、4～12 桁の数字（空欄 = ターミナルはオフのまま）",
-      "Close the session after (idle minutes)": "セッションを閉じるまでの時間（操作のない分数）"
+      "Close the session after (idle minutes)": "セッションを閉じるまでの時間（操作のない分数）",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "クイックコマンドを 1 行に 1 つ（タップすると入力行に入り、編集または送信できます）"
     },
     "panel": {
       "Show more": "もっと見る",
@@ -985,7 +1079,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "확인된 휴대폰",
       "s.diag.hooks": "AI 에이전트 훅",
       "s.diag.none": "없음",
-      "s.diag.oldWebView": "구버전: 일부 효과가 단순화됨"
+      "s.diag.oldWebView": "구버전: 일부 효과가 단순화됨",
+      "w.feeds.openPc": "PC에서 열기",
+      "w.feeds.failed": "피드 {n}개를 불러오지 못했습니다"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "탭할 때만 실행(자동 실행 안 함)",
@@ -998,7 +1094,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "터미널",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "휴대폰에서 입력하는 컴퓨터의 셸입니다. 여기에서 PIN을 설정하기 전까지는 꺼져 있습니다. 휴대폰은 매번 PIN을 묻고 모든 줄은 작업 기록에 남습니다.",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "PIN, 4~12자리 숫자(비워 두면 터미널이 꺼진 상태 유지)",
-      "Close the session after (idle minutes)": "세션을 닫을 때까지의 시간(사용하지 않은 분)"
+      "Close the session after (idle minutes)": "세션을 닫을 때까지의 시간(사용하지 않은 분)",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "빠른 명령, 한 줄에 하나씩(탭하면 입력 줄에 들어가며 편집하거나 보낼 수 있음)"
     },
     "panel": {
       "Show more": "더 보기",
@@ -1037,7 +1134,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "Ponsel yang terlihat",
       "s.diag.hooks": "Hook agen AI",
       "s.diag.none": "Tidak ada",
-      "s.diag.oldWebView": "lama: beberapa efek disederhanakan"
+      "s.diag.oldWebView": "lama: beberapa efek disederhanakan",
+      "w.feeds.openPc": "Buka di PC",
+      "w.feeds.failed": "{n} feed tidak dapat dimuat"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Jalankan hanya saat diketuk (tidak pernah otomatis)",
@@ -1050,7 +1149,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "Terminal",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "Shell di komputer yang Anda ketik dari ponsel. Tetap mati sampai Anda menyetel PIN di sini; ponsel memintanya setiap kali, dan setiap baris disimpan di riwayat tindakan.",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "PIN, 4 sampai 12 digit (kosong = terminal tetap mati)",
-      "Close the session after (idle minutes)": "Tutup sesi setelah (menit tanpa aktivitas)"
+      "Close the session after (idle minutes)": "Tutup sesi setelah (menit tanpa aktivitas)",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "Perintah cepat, satu per baris (ketukan menaruhnya di baris untuk diedit atau dikirim)"
     },
     "panel": {
       "Show more": "Tampilkan lebih banyak",
@@ -1089,7 +1189,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "โทรศัพท์ที่พบ",
       "s.diag.hooks": "ฮุกของเอเจนต์ AI",
       "s.diag.none": "ไม่มี",
-      "s.diag.oldWebView": "รุ่นเก่า: เอฟเฟกต์บางอย่างถูกทำให้เรียบง่าย"
+      "s.diag.oldWebView": "รุ่นเก่า: เอฟเฟกต์บางอย่างถูกทำให้เรียบง่าย",
+      "w.feeds.openPc": "เปิดบนพีซี",
+      "w.feeds.failed": "โหลดฟีดไม่ได้ {n} รายการ"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "รันเมื่อแตะเท่านั้น (ไม่รันเอง)",
@@ -1102,7 +1204,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "เทอร์มินัล",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "เชลล์บนคอมพิวเตอร์ที่คุณพิมพ์จากโทรศัพท์ จะปิดอยู่จนกว่าคุณจะตั้ง PIN ที่นี่ โทรศัพท์จะถาม PIN ทุกครั้ง และทุกบรรทัดจะถูกเก็บไว้ในประวัติการทำงาน",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "PIN ตัวเลข 4 ถึง 12 หลัก (เว้นว่าง = เทอร์มินัลยังคงปิด)",
-      "Close the session after (idle minutes)": "ปิดเซสชันหลังจาก (นาทีที่ไม่ได้ใช้งาน)"
+      "Close the session after (idle minutes)": "ปิดเซสชันหลังจาก (นาทีที่ไม่ได้ใช้งาน)",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "คำสั่งด่วน บรรทัดละหนึ่งรายการ (แตะเพื่อใส่ลงในบรรทัดคำสั่งแล้วแก้ไขหรือส่ง)"
     },
     "panel": {
       "Show more": "แสดงเพิ่มเติม",
@@ -1141,7 +1244,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "Помічені телефони",
       "s.diag.hooks": "Хуки ШІ-агентів",
       "s.diag.none": "Немає",
-      "s.diag.oldWebView": "старий: деякі ефекти спрощено"
+      "s.diag.oldWebView": "старий: деякі ефекти спрощено",
+      "w.feeds.openPc": "Відкрити на ПК",
+      "w.feeds.failed": "Не вдалося завантажити стрічок: {n}"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Запускати лише після дотику (ніколи самостійно)",
@@ -1154,7 +1259,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "Термінал",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "Оболонка на комп’ютері, у яку ви вводите рядки з телефона. Вимкнена, доки ви не задасте тут PIN-код; телефон запитує його щоразу, а кожен рядок зберігається в історії дій.",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "PIN-код, від 4 до 12 цифр (порожньо = термінал лишається вимкненим)",
-      "Close the session after (idle minutes)": "Закривати сеанс через (хвилини бездіяльності)"
+      "Close the session after (idle minutes)": "Закривати сеанс через (хвилини бездіяльності)",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "Швидкі команди, по одній у рядку (дотик вставляє команду в рядок для редагування або надсилання)"
     },
     "panel": {
       "Show more": "Показати більше",
@@ -1193,7 +1299,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "देखे गए फ़ोन",
       "s.diag.hooks": "एआई एजेंट हुक",
       "s.diag.none": "कोई नहीं",
-      "s.diag.oldWebView": "पुराना: कुछ प्रभाव सरल किए गए हैं"
+      "s.diag.oldWebView": "पुराना: कुछ प्रभाव सरल किए गए हैं",
+      "w.feeds.openPc": "पीसी पर खोलें",
+      "w.feeds.failed": "{n} फ़ीड लोड नहीं हो सके"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "केवल टैप करने पर चलाएँ (अपने आप कभी नहीं)",
@@ -1206,7 +1314,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "टर्मिनल",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "कंप्यूटर पर एक शेल जिसमें आप फ़ोन से लिखते हैं। जब तक आप यहाँ पिन सेट नहीं करते, यह बंद रहता है; फ़ोन हर बार पिन माँगता है और हर पंक्ति कार्रवाई इतिहास में रखी जाती है।",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "पिन, 4 से 12 अंक (खाली = टर्मिनल बंद रहता है)",
-      "Close the session after (idle minutes)": "सत्र इसके बाद बंद करें (निष्क्रिय मिनट)"
+      "Close the session after (idle minutes)": "सत्र इसके बाद बंद करें (निष्क्रिय मिनट)",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "त्वरित कमांड, हर पंक्ति में एक (टैप करने पर वह पंक्ति में आ जाता है, जिसे बदलकर या सीधे भेजा जा सकता है)"
     },
     "panel": {
       "Show more": "और दिखाएँ",
@@ -1245,7 +1354,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "Zaznamenané telefony",
       "s.diag.hooks": "Háčky agentů AI",
       "s.diag.none": "Žádné",
-      "s.diag.oldWebView": "starý: některé efekty jsou zjednodušené"
+      "s.diag.oldWebView": "starý: některé efekty jsou zjednodušené",
+      "w.feeds.openPc": "Otevřít na PC",
+      "w.feeds.failed": "Nepodařilo se načíst {n} kanálů"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "Spouštět jen po klepnutí (nikdy samo)",
@@ -1258,7 +1369,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "Terminál",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "Shell na počítači, do kterého píšete z telefonu. Zůstává vypnutý, dokud zde nenastavíte PIN; telefon se na něj ptá pokaždé a každý řádek zůstává v historii akcí.",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "PIN, 4 až 12 číslic (prázdné = terminál zůstává vypnutý)",
-      "Close the session after (idle minutes)": "Zavřít relaci po (minuty nečinnosti)"
+      "Close the session after (idle minutes)": "Zavřít relaci po (minuty nečinnosti)",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "Rychlé příkazy, jeden na řádek (klepnutím se vloží do řádku k úpravě nebo odeslání)"
     },
     "panel": {
       "Show more": "Zobrazit více",
@@ -1297,7 +1409,9 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "s.diag.phones": "الهواتف التي شوهدت",
       "s.diag.hooks": "خطافات وكلاء الذكاء الاصطناعي",
       "s.diag.none": "لا شيء",
-      "s.diag.oldWebView": "قديم: بعض التأثيرات مبسّطة"
+      "s.diag.oldWebView": "قديم: بعض التأثيرات مبسّطة",
+      "w.feeds.openPc": "فتح على الحاسوب",
+      "w.feeds.failed": "تعذّر تحميل {n} من الخلاصات"
     },
     "catalog": {
       "Run only when tapped (never by itself)": "التشغيل عند النقر فقط (لا يعمل تلقائيًا أبدًا)",
@@ -1310,7 +1424,8 @@ window.PhoneBoxLocaleData = Object.assign(pbClipboardMerge(window.PhoneBoxLocale
       "Terminal": "الطرفية",
       "A shell on the computer that you type into from the phone. It stays off until you set a PIN here; the phone asks for it every time, and every line is kept in the action history.": "صدفة على الحاسوب تكتب فيها من الهاتف. تبقى متوقفة حتى تعيّن رمز PIN هنا؛ يطلبه الهاتف في كل مرة، ويُحفظ كل سطر في سجل الإجراءات.",
       "PIN, 4 to 12 digits (empty = the terminal stays off)": "رمز PIN، من 4 إلى 12 رقمًا (فارغ = تبقى الطرفية متوقفة)",
-      "Close the session after (idle minutes)": "إغلاق الجلسة بعد (دقائق الخمول)"
+      "Close the session after (idle minutes)": "إغلاق الجلسة بعد (دقائق الخمول)",
+      "Quick commands, one per line (a tap puts it in the line to edit or send)": "أوامر سريعة، واحد في كل سطر (نقرة تضعه في السطر لتعديله أو إرساله)"
     },
     "panel": {
       "Show more": "عرض المزيد",

@@ -84,3 +84,42 @@ def merge(out):
         out[lang]["panel"]=dict(zip(PANEL,v[n:n+m]))
         out[lang]["catalog"].update(dict(zip(CAT,v[n+m:])))
         out[lang]["panel"]["Terminal"]=v[n+m+CAT.index("Terminal")]  # the widget's default title on the phone
+
+# The third batch: the news reader, the failed-feeds notice and the terminal's quick commands.
+SK3=["w.feeds.openPc","w.feeds.failed"]
+CAT3=["Quick commands, one per line (a tap puts it in the line to edit or send)"]
+EN3=["Open on the PC","{n} feeds could not be loaded"]
+T3={
+"es":["Abrir en el PC","No se pudieron cargar {n} fuentes","Comandos rápidos, uno por línea (un toque lo pone en la línea para editarlo o enviarlo)"],
+"tr":["Bilgisayarda aç","{n} akış yüklenemedi","Hızlı komutlar, satır başına bir tane (dokununca düzenlemek veya göndermek üzere satıra yazılır)"],
+"de":["Am PC öffnen","{n} Feeds konnten nicht geladen werden","Schnellbefehle, einer pro Zeile (ein Tippen setzt ihn zum Bearbeiten oder Senden in die Zeile)"],
+"fr":["Ouvrir sur le PC","{n} flux n’ont pas pu être chargés","Commandes rapides, une par ligne (un appui la place dans la ligne pour la modifier ou l’envoyer)"],
+"it":["Apri sul PC","Impossibile caricare {n} feed","Comandi rapidi, uno per riga (un tocco lo inserisce nella riga per modificarlo o inviarlo)"],
+"pt":["Abrir no PC","Não foi possível carregar {n} feeds","Comandos rápidos, um por linha (um toque coloca-o na linha para editar ou enviar)"],
+"pt-BR":["Abrir no PC","Não foi possível carregar {n} feeds","Comandos rápidos, um por linha (um toque o coloca na linha para editar ou enviar)"],
+"ro":["Deschide pe PC","{n} fluxuri nu au putut fi încărcate","Comenzi rapide, câte una pe linie (o atingere o pune în linie pentru editare sau trimitere)"],
+"nl":["Openen op de pc","{n} feeds konden niet worden geladen","Snelle opdrachten, één per regel (een tik zet hem in de regel om te bewerken of te versturen)"],
+"pl":["Otwórz na komputerze","Nie udało się wczytać {n} kanałów","Szybkie polecenia, po jednym w wierszu (dotknięcie wstawia je do wiersza do edycji lub wysłania)"],
+"ru":["Открыть на ПК","Не удалось загрузить лент: {n}","Быстрые команды, по одной в строке (касание вставляет команду в строку для правки или отправки)"],
+"el":["Άνοιγμα στον υπολογιστή","Δεν ήταν δυνατή η φόρτωση {n} ροών","Γρήγορες εντολές, μία ανά γραμμή (ένα άγγιγμα τη βάζει στη γραμμή για επεξεργασία ή αποστολή)"],
+"vi":["Mở trên máy tính","Không tải được {n} nguồn tin","Lệnh nhanh, mỗi dòng một lệnh (chạm để đưa vào dòng lệnh rồi sửa hoặc gửi)"],
+"zh":["在电脑上打开","{n} 个订阅源无法加载","快捷命令，每行一条（点按后填入输入行，可编辑或发送）"],
+"zh-Hant":["在電腦上開啟","{n} 個訂閱來源無法載入","快捷指令，每行一條（點按後填入輸入列，可編輯或送出）"],
+"ja":["PC で開く","{n} 件のフィードを読み込めませんでした","クイックコマンドを 1 行に 1 つ（タップすると入力行に入り、編集または送信できます）"],
+"ko":["PC에서 열기","피드 {n}개를 불러오지 못했습니다","빠른 명령, 한 줄에 하나씩(탭하면 입력 줄에 들어가며 편집하거나 보낼 수 있음)"],
+"id":["Buka di PC","{n} feed tidak dapat dimuat","Perintah cepat, satu per baris (ketukan menaruhnya di baris untuk diedit atau dikirim)"],
+"th":["เปิดบนพีซี","โหลดฟีดไม่ได้ {n} รายการ","คำสั่งด่วน บรรทัดละหนึ่งรายการ (แตะเพื่อใส่ลงในบรรทัดคำสั่งแล้วแก้ไขหรือส่ง)"],
+"uk":["Відкрити на ПК","Не вдалося завантажити стрічок: {n}","Швидкі команди, по одній у рядку (дотик вставляє команду в рядок для редагування або надсилання)"],
+"hi":["पीसी पर खोलें","{n} फ़ीड लोड नहीं हो सके","त्वरित कमांड, हर पंक्ति में एक (टैप करने पर वह पंक्ति में आ जाता है, जिसे बदलकर या सीधे भेजा जा सकता है)"],
+"cs":["Otevřít na PC","Nepodařilo se načíst {n} kanálů","Rychlé příkazy, jeden na řádek (klepnutím se vloží do řádku k úpravě nebo odeslání)"],
+"ar":["فتح على الحاسوب","تعذّر تحميل {n} من الخلاصات","أوامر سريعة، واحد في كل سطر (نقرة تضعه في السطر لتعديله أو إرساله)"],
+}
+_merge2=merge
+def merge(out):
+    _merge2(out)
+    n=len(SK3)
+    out["en"]["strings"].update(dict(zip(SK3,EN3)))
+    for lang,v in T3.items():
+        assert len(v)==n+len(CAT3),(lang,len(v))
+        out[lang]["strings"].update(dict(zip(SK3,v[:n])))
+        out[lang]["catalog"].update(dict(zip(CAT3,v[n:])))

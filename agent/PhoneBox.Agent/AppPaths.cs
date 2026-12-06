@@ -75,6 +75,18 @@ public static class AppPaths
         Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
         ?? "0.0.0";
 
+    /// <summary>This fork's build number ("fork.3"), or null in a build of the original.</summary>
+    public static string? Fork =>
+        Assembly.GetExecutingAssembly().GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == "ForkBuild")?.Value is { Length: > 0 } n ? "fork." + n : null;
+
+    /// <summary>The start of the commit this build was made from, when the build recorded it.</summary>
+    public static string? Commit =>
+        Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+') is { Length: > 1 } parts
+            && parts[1].Length >= 7 ? parts[1][..7] : null;
+
+    /// <summary>What a person reads to tell two builds apart: "0.10.13-fork.3 (7d5496e)".</summary>
+    public static string VersionLabel => Version + (Fork is { } f ? "-" + f : "") + (Commit is { } c ? $" ({c})" : "");
+
     /// <summary>Writes the default settings file on first run.</summary>
     public static void EnsureConfig()
     {

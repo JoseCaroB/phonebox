@@ -174,7 +174,7 @@
   }
   function publicConfig(c) {
     const options = (w) => w.type === 'command' ? Object.fromEntries(Object.entries(w.options || {}).filter(([k]) => ['title', 'interval', 'manual', 'confirm'].includes(k)))
-      : w.type === 'terminal' ? { title: w.options?.title, ready: /^\d{4,12}$/.test(w.options?.pin || '') }
+      : w.type === 'terminal' ? { title: w.options?.title, snippets: w.options?.snippets, ready: /^\d{4,12}$/.test(w.options?.pin || '') }
       : w.type === 'palette' ? { title: w.options?.title, confirm: w.options?.confirm, items: paletteItems(w).map((e) => ({ label: e.label, arg: e.arg })) } : w.options ?? null;
     return {
       weather: c.weather, codexBar: c.codexBar, night: c.night, display: c.display,
@@ -550,7 +550,8 @@
     ['f4', 'The James Webb telescope finds water in a young planetary system', 'Science', 160],
     ['f5', 'Ten keyboard shortcuts that save an hour a week', 'Tech news', 240],
     ['f6', 'Inside the factory that still makes film cameras', 'Hackaday', 420],
-  ].map(([id, title, source, min]) => ({ id, title, source, published: now() - min * 60_000, openable: true }));
+  ].map(([id, title, source, min]) => ({ id, title, source, published: now() - min * 60_000, openable: true,
+    ...(id === 'f3' ? { summary: 'An old phone has a good screen, a battery, Wi-Fi and a touch panel, and it is already paid for. With a stand and a cable it becomes a second display for the things you glance at all day: the clock, the music, the build that is still running.' } : {}) }));
   // made-up words for the made-up first song, one line every few seconds (the Synced lyrics widget)
   const DEMO_LYRICS = [[0, ''], [8, 'Wires hum beneath the city glow'], [14, 'Every signal finds the way back home'], [21, 'Midnight circuit, keep me running'],
     [28, 'Static lights are slowly coming'], [36, ''], [44, 'Tracing streets in amber and in blue'], [51, 'Every window flickers into view'],
@@ -1241,7 +1242,7 @@
         78 - i * 0.7 + (i < 8 ? kick * 22 : 0) + 14 * Math.sin(s * (2.1 + i * 0.37) + i) + 6 * Math.sin(s * 9.7 + i * 1.3))))) : null;
       return json({ shown, active: shown, fps: 30, b });
     }
-    if (path === '/api/feeds') { const c = await config(); return json({ items: DEMO_FEEDS(), updated: now(), errors: [], canOpen: feedsCanOpen(c) }); }
+    if (path === '/api/feeds') { const c = await config(); return json({ items: DEMO_FEEDS(), updated: now(), errors: window.__feedErrors || [], canOpen: feedsCanOpen(c) }); }
     if (path === '/api/feeds/open' && method === 'POST') {
       if (!feedsCanOpen(await config())) return json({ error: 'Opening articles is off: turn on "Open articles on the PC" in the News feeds widget\'s settings' }, 400);
       return DEMO_FEEDS().some((i) => i.id === q.get('id') && i.openable) ? json({ ok: true }) : json({ error: 'That headline is no longer in the list' }, 400);

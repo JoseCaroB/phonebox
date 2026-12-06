@@ -95,7 +95,7 @@ public sealed class Tray : IHostedService
         autostart.Click += (_, _) => { ToggleAutostart(UiCulture()); autostart.Checked = File.Exists(AppPaths.StartupShortcut); };
 
         var menu = new ContextMenuStrip();
-        menu.Items.Add(new ToolStripMenuItem($"PhoneBox {AppPaths.Version}") { Enabled = false });
+        menu.Items.Add(new ToolStripMenuItem($"PhoneBox {AppPaths.VersionLabel}") { Enabled = false });
         menu.Items.Add(status);
         menu.Items.Add(new ToolStripSeparator());
         var settings = new ToolStripMenuItem("", null, (_, _) => OpenUrl(_auth.LoginUrl(SettingsUrl))) { Font = new Font(menu.Font, FontStyle.Bold) };

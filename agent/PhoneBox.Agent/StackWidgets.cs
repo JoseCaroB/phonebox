@@ -39,7 +39,7 @@ internal static class StackWidgets
         // a terminal's PIN stays here: the phone learns only whether one is set
         if (w.Type == "terminal")
         {
-            var shown = w.Options?.Where(o => o.Key is "title").ToDictionary() ?? [];
+            var shown = w.Options?.Where(o => o.Key is "title" or "snippets").ToDictionary() ?? [];
             shown["ready"] = JsonSerializer.SerializeToElement(TerminalSessions.Pin(w) is not null);
             return shown;
         }
