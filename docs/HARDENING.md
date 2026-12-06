@@ -162,6 +162,12 @@ reciben toques) y hay colores planos donde se usaba `color-mix()`.
 - **Misma firma en GitHub y en tu PC.** Si el repositorio tiene el secreto `PHONEBOX_DEBUG_KEYSTORE_BASE64` (tu
   `%USERPROFILE%\.android\debug.keystore` en base64), `build` firma la APK de depuración con esa llave y se instala
   encima de la que compilas en tu PC. Sin el secreto usa una llave nueva en cada ejecución, como antes.
+- **Instalador en cada compilación.** `build` sube también el artifact `phonebox-setup-win-x64` con
+  `PhoneBox-<versión>-win-x64-setup.exe`, el mismo instalador que acaba de probar. Instala en
+  `%LOCALAPPDATA%\PhoneBox\app` (la carpeta desde la que el agente se actualiza solo), crea el acceso del menú Inicio y,
+  con la tarea `autostart`, el de inicio con Windows; la configuración (`%APPDATA%\PhoneBox`) no se toca. Cierra el
+  agente que esté corriendo antes de instalar. En silencio:
+  `PhoneBox-0.10.13-win-x64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /TASKS=autostart`.
 
 ## Compilar y probar (Windows)
 

@@ -214,6 +214,14 @@ jobs:
           $version = ([regex]'<Version>([^<]+)</Version>').Match((Get-Content -Raw agent/PhoneBox.Agent/PhoneBox.Agent.csproj)).Groups[1].Value
           ./tools/make-windows-installer.ps1 -Exe out/PhoneBoxAgent.exe -Version $version -OutDir "$env:RUNNER_TEMP/installer"
           ./tools/test-windows-installer.ps1 -Setup "$env:RUNNER_TEMP/installer/PhoneBox-$version-win-x64-setup.exe" -Version $version
+      # the installer just tested, to install this build on the computer: %LOCALAPPDATA%\PhoneBox\app, a Start menu
+      # shortcut and, with /TASKS=autostart, Start with Windows (docs/HARDENING.md)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.rid == 'win-x64'
+        with:
+          name: phonebox-setup-win-x64
+          path: ${{ runner.temp }}/installer/*-setup.exe
+          if-no-files-found: error
       - name: Smoke test the single-file agent (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
