@@ -54,6 +54,8 @@ AppPaths.RestrictConfig(configPath);
 var configStore = new ConfigStore(configPath);
 // the local port's password (local-key.txt beside config.json): see LocalAuth
 var localAuth = LocalAuth.LoadOrCreate(localKeyPath);
+LocalAuth.HookQuery = "?k=" + localAuth.HookKey; // what Install hook writes into the coding agents' settings
+ActionLog.Open(Path.Combine(configDir, "actions.json")); // Settings › Action history
 configStore.PersistGenerated(); // keep the Wi-Fi token stable across restarts
 var lanCfg = configStore.Get().Lan;
 // a port Windows reserves or another program holds would stop the whole agent when it starts listening: Wi-Fi stays off
@@ -135,6 +137,7 @@ if (OperatingSystem.IsMacOS())
 if (OperatingSystem.IsLinux()) builder.Services.AddHostedService<SessionEnvironment>();
 #endif
 builder.Services.AddSingleton<CommandRunner>();
+builder.Services.AddSingleton<TerminalSessions>();
 builder.Services.AddSingleton<ApprovalStore>();
 builder.Services.AddSingleton<HomeAssistant>();
 builder.Services.AddSingleton<AppConsole>();
@@ -429,6 +432,8 @@ app.MapGet("/api/update/changelog", async (UpdateService upd, HttpRequest req, C
         ? Results.Json(changelog)
         : Results.Json(new { error = "Could not read the release notes from GitHub." }, statusCode: StatusCodes.Status502BadGateway));
 app.MapPost("/api/update/apply", (UpdateService upd) => { _ = Task.Run(() => upd.ApplyAsync()); return Results.Accepted(); });
+// The phone app updating itself over the paired link (#1274); see UpdateService.PhoneApkResult.
+app.MapGet("/api/app/apk", (HttpRequest req, UpdateService upd) => UpdateService.PhoneApkResult(req, upd));
 
 app.MapPost("/api/restart", (IHostApplicationLifetime life) =>
 {
@@ -615,6 +620,7 @@ app.MapPost("/api/shortcuts/test", async (HttpRequest req, ConfigStore cfg, Push
 app.MapGet("/api/info", (AdbReverse adb, ConfigStore cfg, SystemMonitor monitor) => Results.Json(new
 {
     version = AppPaths.Version,
+    label = AppPaths.VersionLabel,
     os = AppPaths.Os,
     sensors = new { lhm = monitor.LhmStatus },
     configPath = cfg.Path,
@@ -731,7 +737,7 @@ object State(IServiceProvider sp, long? ev, bool includeAndroid = true)
     var push = sp.GetRequiredService<PushStore>();
     return new
     {
-        update = upd.Status(includeAndroid) is { } u && (u.AppUpdate || u.AgentUpdate) ? new { latest = u.Latest, app = u.AppUpdate, agent = u.AgentUpdate } : null,
+        update = upd.Status(includeAndroid) is { } u && (u.AppUpdate || u.AgentUpdate) ? new { latest = u.Latest, app = u.AppUpdate, agent = u.AgentUpdate, wifiApk = includeAndroid && upd.WifiApk } : null,
         ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
         host = Environment.MachineName,
         os = AppPaths.Os, // the Trackpad's gesture vibration is only for the computers that act on a gesture (macOS)
@@ -870,9 +876,13 @@ app.MapPost("/api/immich/albums", async (ImmichAlbumsRequest body, PhotoFrame ph
 // Dictation (widget): text the phone recognized, typed into the app in front (only if that widget allows it).
 // The text is in the query: the phone's WebView sees no request bodies, so its transport (USB and Wi-Fi) sends POSTs
 // without one, like every other panel request. Kestrel's request line (16 KB) bounds it; request URLs aren't logged.
-app.MapPost("/api/dictate", async (string? widget, string? text, HttpRequest req, Dictation dictation, CancellationToken ct) =>
+// With key= (and mods=) instead of text=, it presses one key of the widget's key row (Dictation.Keys, Dictation.Mods).
+app.MapPost("/api/dictate", async (string? widget, string? text, string? key, string? mods, HttpRequest req, Dictation dictation, CancellationToken ct) =>
 {
-    var (status, error) = await dictation.TypeAsync(req.Headers["X-PhoneBox-Device"].ToString(), widget, text, ct);
+    var device = req.Headers["X-PhoneBox-Device"].ToString();
+    var (status, error) = key is null
+        ? await dictation.TypeAsync(device, widget, text, ct)
+        : await dictation.PressAsync(device, widget, key, mods, ct);
     return error is null ? Results.Ok(new { ok = true }) : Results.Json(new { error }, statusCode: status);
 });
 
@@ -1339,9 +1349,69 @@ app.MapGet("/api/spectrum", (SpectrumAnalyzer spectrum) =>
     return Results.Json(new { shown, active = spectrum.Active, fps = SpectrumAnalyzer.Fps, b = shown ? spectrum.Frame() : null });
 });
 
+// Settings › Action history: what the phone made this computer do (local port only: not on the phones' allow-lists).
+app.MapGet("/api/actions", () => Results.Json(new { max = ActionLog.Max, items = ActionLog.Snapshot() }));
+app.MapPost("/api/actions/clear", () => { ActionLog.Clear(); return Results.Ok(new { ok = true }); });
+
+// Settings › Diagnostics: the state of the link to the phone in one place (local port only, like the history above).
+app.MapGet("/api/diagnostics", (AdbReverse adb, ConfigStore cfg) =>
+{
+    var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+    return Results.Json(new
+    {
+        version = AppPaths.VersionLabel,
+        os = AppPaths.Os,
+        port = Port,
+        now,
+        link = ApprovalStore.LinkVia(adb.Connected),
+        usb = new { adb = AdbReverse.FindAdb(cfg.Get().AdbPath) is not null, devices = adb.AllDevices, appMissing = adb.MissingApp, problem = adb.UsbProblem },
+        wifi = new { on = cfg.Get().Lan.Enabled, active = lanCert is not null, port = lanCfg.Port, problem = lanPortProblem, hosts = Lan.Addresses() },
+        phones = PhoneRegistry.All().OrderByDescending(p => p.LastSeen).Take(8)
+            .Select(p => new { model = p.Model, via = p.Via, webView = p.WebView, engine = p.Engine, lastSeen = p.LastSeen, width = p.Viewport?.Width, height = p.Viewport?.Height }),
+        webviewProblem = WebViewDoctor.DiagnoseRecent(PhoneRegistry.All(), now),
+        hooks = new Dictionary<string, bool>
+        {
+            ["Claude Code"] = ClaudeHook.AllTargets(cfg.Get().Claude).Any(t => t.Installed),
+            ["Codex"] = CodexHook.Installed(),
+            ["WorkBuddy"] = WorkBuddyHook.Installed(),
+        },
+    });
+});
+
 // Output of a command widget (the command itself stays here).
-app.MapGet("/api/widget/{page}/{widget}", (string page, string widget, bool? force, CommandRunner runner) =>
-    runner.Get(page, widget, force == true) is { } r ? Results.Json(r) : Results.NotFound());
+// With ?item=N it is one entry of a Command palette, which this never starts: an entry runs only from /run below.
+app.MapGet("/api/widget/{page}/{widget}", (string page, string widget, bool? force, int? item, CommandRunner runner) =>
+    runner.Get(page, widget, force == true && item is null, item, null) is { } r ? Results.Json(r) : Results.NotFound());
+
+// A tap on an entry of a Command palette. The text typed on the phone (arg) reaches the command only as the value of
+// the PB_ARG environment variable, and only when that entry's command reads it.
+app.MapPost("/api/widget/{page}/{widget}/run", (string page, string widget, int? item, string? arg, CommandRunner runner) =>
+    item is { } i && runner.Get(page, widget, true, i, arg) is { } r ? Results.Json(r) : Results.NotFound());
+
+// The Stop button of a command that is running (a command widget, or with ?item=N an entry of a palette).
+app.MapPost("/api/widget/{page}/{widget}/cancel", (string page, string widget, int? item, CommandRunner runner) =>
+    Results.Json(new { ok = runner.Cancel(page, widget, item) }));
+
+// The Terminal widget: a shell the phone types lines into. Off until the widget has a PIN; see TerminalSessions.
+app.MapPost("/api/widget/{page}/{widget}/term/open", (string page, string widget, string? pin, TerminalSessions term) =>
+{
+    var (token, error, locked) = term.Open(page, widget, pin);
+    return Results.Json(new { token, error, locked });
+});
+app.MapPost("/api/widget/{page}/{widget}/term/exec", (string page, string widget, string? token, string? line, TerminalSessions term) =>
+    term.Exec(page, widget, token, line) ? Results.Json(new { ok = true }) : Results.StatusCode(StatusCodes.Status410Gone));
+app.MapGet("/api/widget/{page}/{widget}/term/out", (string page, string widget, string? token, long? since, TerminalSessions term) =>
+    term.Read(page, widget, token, since ?? 0) is { } o ? Results.Json(o) : Results.StatusCode(StatusCodes.Status410Gone));
+app.MapPost("/api/widget/{page}/{widget}/term/stop", (string page, string widget, string? token, TerminalSessions term) =>
+    term.Stop(page, widget, token) ? Results.Json(new { ok = true }) : Results.StatusCode(StatusCodes.Status410Gone));
+app.MapPost("/api/widget/{page}/{widget}/term/close", (string page, string widget, string? token, TerminalSessions term) =>
+    Results.Json(new { ok = term.Close(page, widget, token) }));
+
+// Settings: the Test button beside a command runs it once and shows what it prints, before it is saved. Local port
+// only: it is on no phone's allow-list, so a phone can never hand this computer a command of its own.
+app.MapPost("/api/command/test", async (CommandTestRequest body, CommandRunner runner) =>
+    string.IsNullOrWhiteSpace(body.Command) ? Results.BadRequest()
+        : Results.Json(await runner.TestAsync(body.Command, Math.Min(body.Timeout ?? CommandRunner.DefaultTimeoutSec, 60), body.Arg)));
 
 app.MapGet("/api/config", (ConfigStore cfg, HttpRequest req, ShortcutIconUploads icons, WallpaperStore wallpaper) =>
 {
@@ -1524,6 +1594,8 @@ app.MapPost("/api/procs/kill", (string? name, int? pid, ProcessMonitor procs, Co
     if (!cfg.Get().AllowKill())
         return Results.Json(new KillResult(0, 0, "Terminating processes is disabled in the settings"), statusCode: 403);
     var r = pid is { } id ? procs.KillPid(id) : procs.Kill(name ?? "");
+    ActionLog.Add("kill", pid is { } one ? $"pid {one}" + (string.IsNullOrWhiteSpace(name) ? "" : $" ({name})") : name ?? "",
+        r.Error ?? $"{r.Killed} ended" + (r.Failed > 0 ? $", {r.Failed} left running" : ""), r.Killed > 0);
     return r.Killed > 0 ? Results.Json(r) : Results.Json(r, statusCode: 409);
 });
 
@@ -1562,6 +1634,37 @@ app.MapDelete("/api/settings/shortcut-icon", (string id, HttpRequest req, Config
         return Results.Ok(new { version = cfg.VersionText });
     }
 });
+
+// Hooks installed before they carried the hook key, or with a key that has since been replaced (local-key.txt
+// deleted), would be refused from now on: write the installed ones again, once per key and port. Hooks inside a WSL
+// distro that is not running are not reached; Install hook in the settings does those.
+app.Lifetime.ApplicationStarted.Register(() => Task.Run(() =>
+{
+    var marker = Path.Combine(configDir, "hook-key-state.txt");
+    var state = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"{localAuth.HookKey}:{Port}")));
+    try
+    {
+        // only the main profile: an agent started with its own --config (a test, a second profile) has another key and
+        // port, and must not rewrite the hooks the main one installed
+        if (!string.Equals(Path.GetFullPath(configDir), Path.GetFullPath(AppPaths.ConfigDir), StringComparison.OrdinalIgnoreCase)) return;
+        if (File.Exists(marker) && File.ReadAllText(marker).Trim() == state) return;
+        var c = configStore.Get();
+        var failed = 0;
+        void Refresh(string name, bool installed, Func<string?> install)
+        {
+            if (!installed) return;
+            if (install() is { } error) { failed++; app.Logger.LogWarning("{Name} hook not updated with the hook key: {Error}", name, error); }
+            else app.Logger.LogInformation("{Name} hook written again with the hook key", name);
+        }
+        Refresh("Claude Code", ClaudeHook.AllTargets(c.Claude).Any(t => t.Installed), () => ClaudeHook.ConfigureAll(true, Port, c.Claude));
+        Refresh("Codex", CodexHook.Installed(), () => CodexHook.Configure(true, Port, c.Claude.TimeoutSec));
+        Refresh("Cursor", CursorHook.Installed(CursorHook.HooksPath), () => CursorHook.ConfigureAll(true, Port, c.Claude.TimeoutSec, c.Cursor.WatchWsl));
+        Refresh("WorkBuddy", WorkBuddyHook.Installed(), () => WorkBuddyHook.Configure(true, Port, c.WorkBuddy.TimeoutSec));
+        Refresh("Pi", PiHook.Targets().Any(t => t.Installed), () => PiHook.ConfigureAll(true, Port, c.Claude.TimeoutSec));
+        if (failed == 0) AppPaths.WriteAllTextPrivate(marker, state + "\n");
+    }
+    catch (Exception e) { app.Logger.LogWarning("hooks not checked for the hook key: {Msg}", e.Message); }
+}));
 
 app.Lifetime.ApplicationStarted.Register(() =>
     app.Logger.LogInformation("PhoneBox agent {Version} ready on http://127.0.0.1:{Port}, phone USB port {UsbPort} (config: {Path})",
@@ -1744,7 +1847,11 @@ public partial class Program
             if (!(gate ?? ValueRateGate.Shared).TryTake(id))
                 return Results.Json(new { error = $"At most {ValueRateGate.PerSecond} values a second for one shortcut." }, statusCode: StatusCodes.Status429TooManyRequests);
         }
-        return Shortcuts.Run(cfg, id, log, push, audio, hold, number) is { } error ? Results.Problem(HintOrGeneric(error)) : Results.Ok();
+        var error = Shortcuts.Run(cfg, id, log, push, audio, hold, number);
+        // a slider sends a stream of values: only presses go in the action history
+        if (value is null && cfg.Shortcuts.FirstOrDefault(s => s.Id == id) is { } pressed)
+            ActionLog.Add("shortcut", string.IsNullOrWhiteSpace(pressed.Label) ? id : pressed.Label, error is null ? (hold ? "long press" : "pressed") : "failed", error is null);
+        return error is not null ? Results.Problem(HintOrGeneric(error)) : Results.Ok();
     }
 
     /// <summary>

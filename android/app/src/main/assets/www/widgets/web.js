@@ -42,6 +42,18 @@ const markFeedRead = (id) => {
   ids.push(id);
   store.set(FEEDS_READ, ids.slice(-FEEDS_READ_MAX));
 };
+// A feed that was given no name shows its address: without the part that says nothing ("feeds.", "www.", "rss.").
+const feedSourceName = (source) => {
+  const name = String(source || '');
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+){2,}$/i.test(name)) return name;
+  return name.replace(/^(feeds?|rss|www|news)\./i, '');
+};
+const feedSourceColor = (source) => {
+  let n = 0;
+  for (const ch of String(source || '')) n = (n * 31 + ch.codePointAt(0)) % 360;
+  return `hsl(${n}, 70%, 66%)`;
+};
+
 W.feeds = {
   needs: ['tick'],
   create(box, { o }) {
@@ -73,6 +85,30 @@ W.feeds = {
       } catch (_) { toast(t('panel.pcNoAnswer'), 'err'); }
       finally { clearTimeout(timer); busy = null; }
     };
+    // The article's summary on the full screen: what the feed itself says about it, and the way on to the computer.
+    let reader = null;
+    const closeReader = () => { if (reader) { reader.remove(); reader = null; } };
+    const read_ = (it) => {
+      haptic();
+      closeReader();
+      const close = h('button', 'ps-btn', t('panel.close'));
+      close.type = 'button';
+      close.addEventListener('click', () => { haptic(); closeReader(); });
+      const head = h('div', 'cmdf-h', h('b', 'fdr-src', feedSourceName(it.source)), close);
+      if (it.openable && o.open === true && data?.canOpen) {
+        const go = h('button', 'ps-btn', t('w.feeds.openPc'));
+        go.type = 'button';
+        go.addEventListener('click', () => { open(it); closeReader(); });
+        head.insertBefore(go, close);
+      }
+      reader = h('div', 'cmd-full fd-read', head, h('div', 'fdr-body', h('div', 'fdr-t', it.title),
+        h('div', 'fdr-m', it.published ? ago(it.published) : ''), h('div', 'fdr-s', it.summary)));
+      reader.style.setProperty('--s', feedSourceColor(it.source));
+      document.body.append(reader);
+      markFeedRead(it.id);
+      lastKey = '';
+      render();
+    };
     const render = () => {
       const items = (data?.items || []).filter((i) => {
         if (only && i.source.toLowerCase() !== only) return false;
@@ -95,11 +131,18 @@ W.feeds = {
       }
       // the list is rebuilt every minute (the ages): keep where it was scrolled to
       const top = list.scrollTop;
-      list.replaceChildren(...items.map((it) => {
-        const meta = [showSource ? it.source : '', showTime && it.published ? ago(it.published) : ''].filter(Boolean).join(' · ');
+      // feeds that did not load: said in the list itself, since a widget without a title has no room for the mark
+      const failed = err.length ? h('div', 'fd-err', icon('warn'), t('w.feeds.failed', { n: err.length })) : null;
+      if (failed) failed.onclick = () => { haptic(); toast(err.slice(0, 4).join(' · '), 'warn', '', 6); };
+      list.replaceChildren(...(failed ? [failed] : []), ...items.map((it) => {
+        const src = showSource ? feedSourceName(it.source) : '', age = showTime && it.published ? ago(it.published) : '';
         const link = it.openable && canOpen;
-        const row = h('div', 'fd-i' + (link ? ' link' + (read.has(it.id) ? ' read' : '') : ''), h('div', 'fd-t', it.title), meta ? h('div', 'fd-m', meta) : null);
-        row.onclick = () => open(it);
+        const row = h('div', 'fd-i' + (link ? ' link' + (read.has(it.id) ? ' read' : '') : ''), h('div', 'fd-t', it.title),
+          src || age ? h('div', 'fd-m', src ? h('span', 'fd-src', src) : '', src && age ? h('span', 'fd-sep', ' · ') : '', age ? h('span', 'fd-ago', age) : '') : null);
+        // each source keeps one colour, so a list from several feeds can be told apart at a glance (the roomy layout)
+        row.style.setProperty('--s', feedSourceColor(it.source));
+        // a headline that came with a summary opens it to read here; one without goes straight to the computer
+        row.onclick = () => (it.summary ? read_(it) : open(it));
         return row;
       }));
       list.scrollTop = top;
@@ -108,7 +151,7 @@ W.feeds = {
       try { data = await api('/feeds', 'GET', 5000); lastKey = ''; render(); }
       catch (_) { if (!data) list.replaceChildren(h('div', 'empty', t('w.offline'))); return false; }
     });
-    return { update() { load(); render(); } };
+    return { update() { load(); render(); }, destroy: closeReader };
   },
 };
 

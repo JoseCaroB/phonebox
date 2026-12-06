@@ -38,6 +38,43 @@ public sealed class ClaudeTranscriptTests : IDisposable
     }
 
     [Fact]
+    public void TheChatViewKeepsMessagesAndStepsInTheOrderTheyHappened()
+    {
+        var view = ClaudeTranscript.Parse([
+            User("first question"),
+            Assistant(Text("I will look")),
+            Assistant(Text("at the file")),
+            Assistant(ToolUse("t1", "Read", new { file_path = "/a/b/file.cs" })),
+            User(new object[] { ToolResult("t1") }),
+            Assistant(Text("found it")),
+            Assistant(ToolUse("t2", "Bash", new { command = "npm test --token SECRET" })),
+            User("second question"),
+            Assistant(ToolUse("t3", "Edit", new { file_path = "/a/b/other.cs", new_string = "NEW" })),
+        ]);
+        var items = view.Items!;
+        Assert.Equal(["user", "assistant", "step", "assistant", "step", "user", "step"], items.Select(i => i.Kind));
+        Assert.Equal("first question", items[0].Text);
+        Assert.Equal("I will look\n\nat the file", items[1].Text); // blocks of one reply with no tool between them are one message
+        Assert.Equal(("Read", "file.cs", false), (items[2].Tool, items[2].Detail, items[2].Running));
+        Assert.Equal("found it", items[3].Text); // what Claude said after the tool sits after it, not merged into the first part
+        Assert.Equal(("Bash", "npm", false), (items[4].Tool, items[4].Detail, items[4].Running)); // ended by the next message
+        Assert.True(items[6].Running);
+        Assert.DoesNotContain(items, i => (i.Text + i.Detail).Contains("SECRET") || (i.Text + i.Detail).Contains("NEW") || (i.Text + i.Detail).Contains("OUTPUT"));
+        // the older lists are unchanged for a phone app that reads those
+        Assert.Equal(3, view.Messages.Count);
+        Assert.Equal("I will look\n\nat the file\n\nfound it", view.Messages[1].Text);
+    }
+
+    [Fact]
+    public void TheChatViewKeepsOnlyTheEndOfALongChat()
+    {
+        var lines = Enumerable.Range(0, 200).SelectMany(i => new[] { User("q" + i), Assistant(Text("a" + i)) });
+        var items = ClaudeTranscript.Parse(lines).Items!;
+        Assert.Equal(ClaudeTranscript.MaxItems, items.Count);
+        Assert.Equal("a199", items[^1].Text);
+    }
+
+    [Fact]
     public void StepsShowOnlyNamesAndNeverArgumentsOrOutput()
     {
         var view = ClaudeTranscript.Parse([

@@ -176,6 +176,34 @@ public sealed class FeedParserTests
     [InlineData("31 Foo 2026 10:00 GMT")]
     [InlineData("31 Feb 2026 10:00 GMT")]
     public void UnreadableDatesAreZero(string raw) => Assert.Equal(0, FeedParser.ParseDate(raw));
+
+    [Fact]
+    public void AnItemCarriesItsFeedsSummaryAsPlainTextAndOnlyWhenItSaysSomething()
+    {
+        var long_ = string.Join(" ", Enumerable.Repeat("word", 400));
+        var items = Parse($"""
+            <rss version="2.0"><channel>
+              <item><title>With a summary</title><link>https://example.com/a</link>
+                <description><![CDATA[<p>The <b>city</b> council voted on Tuesday to close the old bridge for repairs &amp; reroute traffic.</p><script>alert(1)</script>]]></description></item>
+              <item><title>Only a link back</title><link>https://example.com/b</link><description>Comments</description></item>
+              <item><title>A headline repeated as its own summary</title><link>https://example.com/c</link><description>A headline repeated as its own summary</description></item>
+              <item><title>Long</title><link>https://example.com/d</link><description>{long_}</description></item>
+            </channel></rss>
+            """);
+        Assert.Equal("The city council voted on Tuesday to close the old bridge for repairs & reroute traffic.", items[0].Summary);
+        Assert.Null(items[1].Summary);
+        Assert.Null(items[2].Summary);
+        Assert.InRange(items[3].Summary!.Length, FeedParser.MaxSummary, FeedParser.MaxSummary + 2);
+        Assert.EndsWith("…", items[3].Summary);
+        // an item without one sends no "summary" at all
+        Assert.DoesNotContain("summary", System.Text.Json.JsonSerializer.Serialize(items[1], new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)));
+
+        var atom = Parse("""
+            <feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Atom entry</title><id>x</id>
+              <summary>A short note from the maintainers about what changed in this release and why.</summary></entry></feed>
+            """);
+        Assert.Equal("A short note from the maintainers about what changed in this release and why.", atom[0].Summary);
+    }
 }
 
 public sealed class FeedHttpTests

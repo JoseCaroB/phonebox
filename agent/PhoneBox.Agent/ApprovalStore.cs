@@ -167,6 +167,8 @@ public sealed class ApprovalStore(PushStore events, ILogger<ApprovalStore> log)
         // accepted only if it wins against the timeout and the cancel (see AskAsync), and only then logged as such
         if (!p.Decision.TrySetResult(result)) return false;
         log.LogInformation("approval {Id}: {Decision} from the phone", id, decision);
+        ActionLog.Add("approval", $"{a.Source} · {a.Project} · {a.Tool}" + (a.Detail is { Length: > 0 } d ? ": " + d : ""),
+            a.Kind == "question" ? "answered" : decision, decision != "deny");
         return true;
     }
 

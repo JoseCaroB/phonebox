@@ -130,7 +130,7 @@ public static class PiHook
 // Installed from PhoneBox's settings page; "Remove hook" there deletes this file.
 //
 // Fail-open: PhoneBox closed, no phone, or no answer in time, and the tool call goes ahead as usual.
-const PHONEBOX_ENDPOINT = "http://127.0.0.1:{{port}}{{Endpoint}}";
+const PHONEBOX_ENDPOINT = "http://127.0.0.1:{{port}}{{Endpoint}}{{LocalAuth.HookQuery}}";
 const PHONEBOX_SOURCE = "{{source}}";
 const PHONEBOX_TIMEOUT_MS = {{Math.Clamp(timeoutSec, 10, 3600) + 5}} * 1000;
 // Pi's own tool names, mapped to the names the phone card shows. Reading is left alone.
@@ -147,7 +147,7 @@ function askPhoneBox(body: string, signal: AbortSignal): Promise<any> {
     const req = http.request({
       host: target.hostname,
       port: target.port,
-      path: target.pathname,
+      path: target.pathname + target.search,
       method: "POST",
       headers: { "content-type": "application/json", "content-length": Buffer.byteLength(body) },
       agent: new http.Agent(),

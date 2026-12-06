@@ -153,7 +153,10 @@ internal sealed class RequestGate(int localPort, string[] sameOrigins, UsbLink u
         var webhook = Lan.IsWebhook(req.Path) && !string.IsNullOrEmpty(webhookKey)
             && !string.Equals(webhookKey, config.Get().Lan.Token, StringComparison.Ordinal)
             && (Lan.Matches(req.Headers.Authorization, webhookKey) || Lan.MatchesQuery(req.Query["token"], webhookKey));
-        if (webhook || LocalAuth.IsOpenPath(req.Method, req.Path) || spotifyCallback(ctx))
+        // a coding agent's hook carries the hook key in ?k= (Install hook writes it); one installed before the key
+        // existed gets 401, which every hook treats as "no answer", so the coding agent asks in its own window
+        var hook = LocalAuth.IsHookPath(req.Method, req.Path) && localAuth!.HookAuthorized(req.Query["k"]);
+        if (webhook || hook || LocalAuth.IsOpenPath(req.Method, req.Path) || spotifyCallback(ctx))
         {
             await next();
             return;

@@ -26,8 +26,72 @@ async function open(page, sessions) {
   }, sessions);
 }
 
-test('a Claude Code session shows its recent steps, the last exchange and the whole conversation', async ({ page }) => {
+test('a Claude Code session reads as a chat: both sides in order, with the tools used in between', async ({ page }) => {
   await open(page, [session()]);
+  await page.locator('button.sess').click();
+  const dialog = page.getByRole('dialog');
+  const rows = dialog.locator('.conv-chat > *');
+  // you, two tools, Claude, you, Claude, the tool still running: the order it happened in
+  await expect(rows).toHaveCount(6);
+  await expect(rows.nth(0)).toHaveClass(/chat-row user/);
+  await expect(rows.nth(0)).toContainText('Add a retry');
+  await expect(rows.nth(1)).toHaveClass(/chat-steps/);
+  await expect(rows.nth(1).locator('.chat-step')).toHaveText(['Read upload.js', 'Edit upload.js']);
+  await expect(rows.nth(2)).toHaveClass(/chat-row assistant/);
+  await expect(rows.nth(3)).toContainText('Does it also cover timeouts?');
+  await expect(rows.nth(4)).toContainText('a timeout counts as a failed attempt');
+  await expect(rows.nth(5).locator('.chat-step.on')).toContainText('Bash npm');
+  // your messages sit on the right, Claude's on the left
+  const edges = await dialog.locator('.conv-chat').evaluate((list) => {
+    const box = list.getBoundingClientRect();
+    const side = (sel) => { const r = list.querySelector(sel).getBoundingClientRect(); return { left: r.left - box.left, right: box.right - r.right }; };
+    return { user: side('.chat-row.user .chat-b'), claude: side('.chat-row.assistant .chat-b') };
+  });
+  expect(edges.user.right).toBeLessThan(edges.user.left);
+  expect(edges.claude.left).toBeLessThan(edges.claude.right);
+  // code keeps its own look and the markers are not shown
+  await expect(rows.nth(2).locator('pre.chat-code')).toHaveText('await retry(upload, { times: 3 });');
+  await expect(rows.nth(2).locator('code')).toHaveText('npm test');
+  await expect(rows.nth(4).locator('b')).toHaveText('failed attempt');
+  await expect(rows.nth(2)).not.toContainText('```');
+  // it opens at the newest message
+  expect(await dialog.locator('.conv-chat').evaluate((l) => l.scrollHeight - l.scrollTop - l.clientHeight)).toBeLessThan(2);
+});
+
+test('message text is never read as markup', async ({ page }) => {
+  await open(page, [session()]);
+  await page.evaluate(() => {
+    const real = window.fetch;
+    window.fetch = async (...args) => String(args[0]).includes('/work/conversation')
+      ? new Response(JSON.stringify({ enabled: true, messages: [], steps: [], items: [
+        { kind: 'user', text: '<img src=x onerror="window.pwned=1"> `<b>x</b>` **<i>y</i>**', at: Date.now() },
+        { kind: 'assistant', text: Array.from({ length: 40 }, (_, i) => 'line ' + i).join('\n'), at: Date.now() },
+      ] }), { headers: { 'Content-Type': 'application/json' } }) : real(...args);
+  });
+  await page.locator('button.sess').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('.chat-row.user')).toContainText('<img src=x');
+  await expect(dialog.locator('.chat-row.user img, .chat-row.user i')).toHaveCount(0);
+  expect(await page.evaluate(() => window.pwned)).toBeUndefined();
+  // a long message is cut until it is opened
+  const long = dialog.locator('.chat-row.assistant');
+  await expect(long.locator('.chat-t')).toHaveClass(/clamp/);
+  await long.getByRole('button', { name: 'Show more' }).click();
+  await expect(long.locator('.chat-t')).not.toHaveClass(/clamp/);
+  await expect(long.getByRole('button', { name: 'Show less' })).toBeVisible();
+});
+
+test('an agent that sends no ordered list still gets the steps, the last exchange and the whole conversation', async ({ page }) => {
+  await open(page, [session()]);
+  await page.evaluate(() => {
+    const real = window.fetch;
+    window.fetch = async (...args) => {
+      if (!String(args[0]).includes('/work/conversation')) return real(...args);
+      const body = await (await real(...args)).json();
+      delete body.items;
+      return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
+    };
+  });
   await page.locator('button.sess').click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator('.conv-step')).toHaveCount(3);

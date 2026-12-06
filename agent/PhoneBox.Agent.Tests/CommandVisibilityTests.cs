@@ -103,7 +103,7 @@ public sealed class CommandVisibilityTests
             // Clock rollback (`At` in the future) marks cached result stale and starts a run
             Assert.Null(store.Save(MakeJson(true, "Write-Output 'ok'", "printf 'ok\\n'")));
             var resolved = OperatingSystem.IsWindows() ? "Write-Output 'ok'" : "printf 'ok\\n'";
-            var key = $"cmds/w1:{resolved.GetHashCode()}";
+            var key = $"cmds/w1::{resolved.GetHashCode()}";
             results[key] = new CommandResult("before-rollback", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 3_600_000L, true, false, 1);
             _ = runner.Get("cmds", "w1", force: false)!;
             // the rerun publishes a fresh result; waited for, since it may finish before or after Get returns

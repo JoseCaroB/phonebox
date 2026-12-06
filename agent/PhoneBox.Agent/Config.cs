@@ -477,6 +477,9 @@ public sealed class ClaudeConfig
     public bool ShareConversation { get; set; }
     /// <summary>Only use the phone when the PC has been idle for a minute (you are away from the keyboard).</summary>
     public bool OnlyWhenAway { get; set; }
+    /// <summary>Ask for a second tap before allowing every prompt that is not read-only, as upstream does. Off: only
+    /// for what is hard to undo or reaches outside the project (see <see cref="RiskRules"/>).</summary>
+    public bool DoubleTapAllWrites { get; set; }
     /// <summary>When a Claude Code turn ends, put a card with a text field on the phone; a typed reply becomes Claude's
     /// next instruction (through the Stop hook). It lets the phone tell Claude what to do, so it stays off until you
     /// turn it on, and the session waits for the card until it is answered or its time runs out.</summary>

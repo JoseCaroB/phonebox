@@ -461,7 +461,8 @@ public sealed class WorkBuddyAlwaysTests : IDisposable
     public async Task AHighRiskCardTakesNoAlwaysButton()
     {
         var store = Store();
-        var asking = WorkBuddyAsync(Request("Write"), WidgetConfig(countdown: 0), store);
+        // a write outside the workspace: high risk under the fork's narrower rules too (see RiskRules)
+        var asking = WorkBuddyAsync(Request("Write", file: "../outside.txt"), WidgetConfig(countdown: 0), store);
         var card = await CardAsync(store);
         Assert.True(card.HighRisk);
         Assert.False(card.Always);
