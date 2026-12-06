@@ -315,7 +315,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
         var latest = _latest;
         if (appVersion is not { Length: > 0 and < 32 } || latest?.Apk is null || latest.Sums is null || !Newer(latest.Version, appVersion))
             return (PhoneApkState.None, null, null);
-        if (_phoneApk is { } ready && ready.Version == latest.Version && File.Exists(ready.Path) && HashMatches(ready.Path, ready.Sha256))
+        if (_phoneApk is { } ready && ready.Version == latest.Version && StillMatches(ready.Path, ready.Sha256))
             return (PhoneApkState.Ready, ready.Path, ready.Version);
         if (latest.Version == _phoneApkFailedVersion && DateTime.UtcNow < _phoneApkRetryAt)
             return (PhoneApkState.Failed, null, null);
@@ -1233,6 +1233,17 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
             if (name == fileName) return hex.ToLowerInvariant();
         }
         return null;
+    }
+
+    /// <summary>
+    /// <see cref="HashMatches"/> for a file the background fetch may be replacing at this moment: one that is gone or
+    /// held open between the look and the read does not match, instead of failing the phone's request.
+    /// </summary>
+    private static bool StillMatches(string file, string expectedHex)
+    {
+        try { return File.Exists(file) && HashMatches(file, expectedHex); }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
     }
 
     /// <summary>True when the file's SHA-256 is the expected one (hex, any case).</summary>
